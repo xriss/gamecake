@@ -51,29 +51,35 @@ weight \t classes \n " where classes is then space separated as one
 word may belong to many.
 
 ]]
-M.load=function(filename,fmt,lang)
-	filename=filename or "lua/wetgenes/txt/words/eng.tsv"
+M.load=function(fmt,lang)
+
+	local wzips=require("wetgenes.zips")
+
 	fmt=fmt or "tsv"
 	lang=lang or "eng"
 	
 	M.lang={}
 	M.langs[lang]=M.lang
-	M.lang.words={}
 	M.lang.inflects=M.inflects[lang] or {}
 
-	local maxweight=0
+	local filename = "lua/wetgenes/txt/words/"..lang.."_nyms."..fmt
+	M.lang.nyms="\n"..assert(wzips.readfile(filename),"file not found: "..filename).."\n"
 
-	local wzips=require("wetgenes.zips")
+--	local maxweight=0
+
+	M.lang.words={}
+	local filename = "lua/wetgenes/txt/words/"..lang.."_words."..fmt
 	local lines=assert(wzips.readfile(filename),"file not found: "..filename)
+
 	--print(words)
 	local weight=0
 	for line in lines:gmatch("[^\n]+") do
-		weight=weight+1
+--		weight=weight+1
 		local cols={} ; for col in line:gmatch("%S+") do cols[#cols+1]=col end
 		local word=string.lower(cols[1]) or ""
 		local classes=cols[2] and string.lower(cols[2])
-		if weight>maxweight then maxweight=weight end
-		if word~="" then M.lang.words[word]={weight,classes} end
+--		if weight>maxweight then maxweight=weight end
+		if word~="" then M.lang.words[word]=classes end
 --[[
 		for i=3,#cols do
 			local class=cols[i]
@@ -82,11 +88,13 @@ M.load=function(filename,fmt,lang)
 		end
 ]]
 	end
+--[[
 	if maxweight>0 then
 		for n,w in pairs(M.lang.words) do
 			M.lang.words[n][1]=1-(w[1]/maxweight) -- weights are between 0 and 1 higher is better
 		end
 	end
+]]
 
 end
 
@@ -196,7 +204,7 @@ M.spell=function(_word,count,addletters,subletters)
 	local ws=M.transform(word,subletters)
 	for v,n in pairs(M.lang.words) do
 		local ens={[""]=true}
-		local classs=n[2] or ""
+		local classs=n or ""
 		for i=1,#classs do -- scan classes
 			local class=classs:sub(i,i)
 			local inflects=M.lang.inflects[class]
@@ -206,12 +214,12 @@ M.spell=function(_word,count,addletters,subletters)
 		end
 		for en in pairs(ens) do
 			if #en==0 or v:sub(-#en)~=en then -- not already ending with
-				local w=n[1]-(#en/10)
+				local w=1-(#en/10)
 				local ven=v..en
 				if ( #ven+1-addletters <= #word ) and ( #word+1-subletters <= #ven ) then -- must be this long for possible match
 					for t,f in pairs( M.transform(ven,addletters) ) do
 						if ws[t] then -- hit
-							local weight=(1+n[1])/(f+ws[t])
+							local weight=(1)/(f+ws[t])
 							if ( not m[ven] ) or ( m[ven]<weight ) then
 								m[ven]=weight
 							end
