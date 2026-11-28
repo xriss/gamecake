@@ -33,7 +33,7 @@ M.inflects={
 --[[#lua.wetgenes.txt.words.load
 
 	wtxtwords.load()
-	wtxtwords.load(filename,fmt,lang)
+	wtxtwords.load(fmt,lang)
 	
 Load language file.
 
@@ -41,14 +41,13 @@ If not called explicitly when will be called on first use of other
 functions in this module to load a defaults.
 
 filename is the location of the file and defaults to 
-"lua/wetgenes/txt/words/eng.tsv" this default data is available embeded 
+"lua/wetgenes/txt/words/eng_words.tsv" this default data is available embeded 
 in the gamecake executable so should always work.
 
 lang is a 3 letter iso 639-3 language code and defaults to "eng"
 
 Format is type of file that defaults to our "tsv" format of " word \t 
-weight \t classes \n " where classes is then space separated as one 
-word may belong to many.
+ classes \n " where each class is a character.
 
 ]]
 M.load=function(fmt,lang)
@@ -166,9 +165,9 @@ M.transform=function(word,maxdepth,words)
 end
 
 
---[[#lua.wetgenes.txt.words.transform
+--[[#lua.wetgenes.txt.words.spell
 
-	list = wtxtwords.transform(word,count,addletters,subletters)
+	list = wtxtwords.spell(word,count,addletters,subletters)
 
 Returns a table of upto count correctly spelled words that you may have 
 miss spelt given the input word ordered by probability.
@@ -242,3 +241,61 @@ M.spell=function(_word,count,addletters,subletters)
 	end
 	return ret
 end
+
+--[[#lua.wetgenes.txt.words.nyms
+
+	synonyms,antonyms = wtxtwords.nyms(word)
+
+Get list of words related to this one by meaning.
+
+]]
+M.nyms=function(word)
+	local syn={}
+	local ant={}
+
+	local msyn={}
+	local mant={}
+	for chunk in M.lang.nyms:gmatch("\n[^\n]-%s%!?"..word.."%s[^\n]-\n") do
+		for line in chunk:gmatch("[^\n]+") do
+			local map={}
+			for w in line:gmatch("%S+") do
+				if w~="" then
+					map[w]=true
+				end
+			end
+			if map[word] then
+				for w in pairs(map) do
+					if w:sub(1,1)=="!" then
+						mant[w:sub(2)]=true
+					else
+						msyn[w]=true
+					end
+				end
+			elseif map["!"..word] then
+				for w in pairs(map) do
+					if w:sub(1,1)=="!" then
+						msyn[w:sub(2)]=true
+					else
+						mant[w]=true
+					end
+				end
+			end
+		end
+	end
+	
+	for w in pairs(msyn) do
+		syn[#syn+1]=w
+	end
+	table.sort(syn)
+	for w in pairs(mant) do
+		ant[#ant+1]=w
+	end
+	table.sort(ant)
+	
+	--RINT("SYN:",table.concat(syn," "))
+	--RINT("ANT:",table.concat(ant," "))
+
+
+	return syn,ant
+end
+

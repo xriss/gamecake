@@ -5,6 +5,8 @@ menu_edit,,Edit,
 menu_search,,Search,
 menu_view,,View,
 menu_spell,,Spell,
+menu_synonyms,,Synonyms,
+menu_antonyms,,Antonyms,
 menu_case,,Case,
 
 file_quit,,Quit,Close application and Quit.,Ctrl+Q

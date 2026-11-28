@@ -815,9 +815,10 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			end
 		end
 
-		local spells={}
+		local spells=false
 		local fspells=function()
-			if spells[1] then return spells end
+			if spells then return spells end
+			spells={hooks=hooks}
 			local words={""}
 			if word~="" then
 				words=wtxtwords.spell(word)
@@ -826,8 +827,36 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			for i=1,#words do
 				spells[#spells+1]={id="edit_spell",text=words[i],user=i}
 			end
-			spells.hooks=hooks
 			return spells
+		end
+		local nyms=false
+		local fnyms=function()
+			if nyms then return nyms end
+			nyms={{},{}}
+			if word~="" then
+				nyms={wtxtwords.nyms(word)}
+			end
+			return nyms
+		end
+		local synonyms=false
+		local fsynonyms=function()
+			if synonyms then return synonyms end
+			synonyms={hooks=hooks}
+			local nyms=fnyms()
+			for i=1,#nyms[1] do
+				synonyms[#synonyms+1]={id="edit_spell",text=nyms[1][i],user=i}
+			end
+			return synonyms
+		end
+		local antonyms=false
+		local fantonyms=function()
+			if antonyms then return antonyms end
+			antonyms={hooks=hooks}
+			local nyms=fnyms()
+			for i=1,#nyms[2] do
+				antonyms[#antonyms+1]={id="edit_spell",text=nyms[2][i],user=i}
+			end
+			return antonyms
 		end
 
 		local menu_data={
@@ -837,6 +866,8 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			{id="clip_cut"},
 			{id="clip_paste"},
 			{id="menu_spell",menu_data=fspells},
+			{id="menu_synonyms",menu_data=fsynonyms},
+			{id="menu_antonyms",menu_data=fantonyms},
 			{id="menu_edit",menu_data={
 				{id="select_all"},
 				{id="clip_cutline"},
