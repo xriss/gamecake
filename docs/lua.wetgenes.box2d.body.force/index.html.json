@@ -130,7 +130,7 @@
    "name" : "levels"
   } ,
   {
-   "count" : 736 ,
+   "count" : 738 ,
    "name" : "lua"
   } ,
   {
@@ -330,7 +330,7 @@
    "name" : "lua.box3d.world.step"
   } ,
   {
-   "count" : 681 ,
+   "count" : 683 ,
    "name" : "lua.wetgenes"
   } ,
   {
@@ -2842,7 +2842,7 @@
    "name" : "lua.wetgenes.tsv.load"
   } ,
   {
-   "count" : 23 ,
+   "count" : 25 ,
    "name" : "lua.wetgenes.txt"
   } ,
   {
@@ -2922,12 +2922,20 @@
    "name" : "lua.wetgenes.txt.utf.string"
   } ,
   {
-   "count" : 3 ,
+   "count" : 5 ,
    "name" : "lua.wetgenes.txt.words"
   } ,
   {
    "count" : 1 ,
    "name" : "lua.wetgenes.txt.words.load"
+  } ,
+  {
+   "count" : 1 ,
+   "name" : "lua.wetgenes.txt.words.nyms"
+  } ,
+  {
+   "count" : 1 ,
+   "name" : "lua.wetgenes.txt.words.spell"
   } ,
   {
    "count" : 1 ,

@@ -751,6 +751,8 @@
 <a class="sub" href="../../docs/lua.wetgenes.txt.utf.string"><span>/lua.wetgenes.txt.utf.string</span></a><a class="par" href="../../docs/lua.wetgenes.txt.words"><span>/lua.wetgenes.txt.words</span></a>
 
 <a class="sub" href="../../docs/lua.wetgenes.txt.words.load"><span>/lua.wetgenes.txt.words.load</span></a>
+<a class="sub" href="../../docs/lua.wetgenes.txt.words.nyms"><span>/lua.wetgenes.txt.words.nyms</span></a>
+<a class="sub" href="../../docs/lua.wetgenes.txt.words.spell"><span>/lua.wetgenes.txt.words.spell</span></a>
 <a class="sub" href="../../docs/lua.wetgenes.txt.words.transform"><span>/lua.wetgenes.txt.words.transform</span></a><a class="par" href="../../docs/lua.wetgenes.wire"><span>/lua.wetgenes.wire</span></a>
 
 <a class="sub" href="../../docs/lua.wetgenes.wire.active"><span>/lua.wetgenes.wire.active</span></a>
@@ -798,24 +800,17 @@
 		
 <div class="wrap">
 <h1><a href="../../docs/lua.wetgenes.txt.words.transform">lua.wetgenes.txt.words.transform</a></h1>
-<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L169">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
-<div><pre><code>list = wtxtwords.transform(word,count,addletters,subletters)
+<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L124">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
+<div><pre><code>words = wtxtwords.transform(word,maxdepth,words)
 </code></pre>
-<p>Returns a table of upto count correctly spelled words that you may have 
-miss spelt given the input word ordered by probability.</p>
-<p>If the input word is spelled correctly then it will probably be the 
-first word in this list but that is not guaranteed.</p>
-<p>addletters is the maximum number of additive transforms, the higher 
-this number the slower this function and it defaults to 4.</p>
-<p>subletters is the maximum number of subtractive transforms and will not 
-have much impact on speed, this defaults to the same value as 
-addletters.</p>
-<p>We run subletters subtractive transforms on our starting word and then 
-we scan all possible words and perform addletters number of subtractive 
-transforms on them and see if they match any of the transforms we built 
-from our starting word. A match then means we can add up the number of 
-transforms on both sides and that is how many steps it would take to 
-get from one word to another by adding and subtracting letters.</p>
+<p>This is an internal function used when finding possible transforms from 
+one word to another.</p>
+<p>Transform one word into a map of word-&gt;depth for possible miss 
+spellings using a subtractive transform ( we simply remove one letter 
+per depth step ) </p>
+<p>The word you pass in will have a depth of 1 and then all the words that 
+can be formed by taking away one letter will have a depth of 2 and so 
+on.</p>
 </div>
 </div>
 

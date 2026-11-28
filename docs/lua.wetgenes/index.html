@@ -751,6 +751,8 @@
 <a class="sub" href="../../docs/lua.wetgenes.txt.utf.string"><span>/lua.wetgenes.txt.utf.string</span></a><a class="par" href="../../docs/lua.wetgenes.txt.words"><span>/lua.wetgenes.txt.words</span></a>
 
 <a class="sub" href="../../docs/lua.wetgenes.txt.words.load"><span>/lua.wetgenes.txt.words.load</span></a>
+<a class="sub" href="../../docs/lua.wetgenes.txt.words.nyms"><span>/lua.wetgenes.txt.words.nyms</span></a>
+<a class="sub" href="../../docs/lua.wetgenes.txt.words.spell"><span>/lua.wetgenes.txt.words.spell</span></a>
 <a class="sub" href="../../docs/lua.wetgenes.txt.words.transform"><span>/lua.wetgenes.txt.words.transform</span></a><a class="par" href="../../docs/lua.wetgenes.wire"><span>/lua.wetgenes.wire</span></a>
 
 <a class="sub" href="../../docs/lua.wetgenes.wire.active"><span>/lua.wetgenes.wire.active</span></a>
@@ -9011,7 +9013,7 @@ alternative licenses.
 
 <div class="wrap">
 <h1><a href="../../docs/lua.wetgenes.txt.words.load">lua.wetgenes.txt.words.load</a></h1>
-<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L101">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
+<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L100">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
 <div><pre><code>yes = wtxtwords.check(word)
 </code></pre>
 <p>This is a fast check if the word exists.</p>
@@ -9020,9 +9022,18 @@ alternative licenses.
 </div>
 
 <div class="wrap">
-<h1><a href="../../docs/lua.wetgenes.txt.words.transform">lua.wetgenes.txt.words.transform</a></h1>
-<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L169">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
-<div><pre><code>list = wtxtwords.transform(word,count,addletters,subletters)
+<h1><a href="../../docs/lua.wetgenes.txt.words.nyms">lua.wetgenes.txt.words.nyms</a></h1>
+<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L245">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
+<div><pre><code>synonyms,antonyms = wtxtwords.nyms(word)
+</code></pre>
+<p>Get list of words related to this one by meaning.</p>
+</div>
+</div>
+
+<div class="wrap">
+<h1><a href="../../docs/lua.wetgenes.txt.words.spell">lua.wetgenes.txt.words.spell</a></h1>
+<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L168">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
+<div><pre><code>list = wtxtwords.spell(word,count,addletters,subletters)
 </code></pre>
 <p>Returns a table of upto count correctly spelled words that you may have 
 miss spelt given the input word ordered by probability.</p>
@@ -9039,6 +9050,22 @@ transforms on them and see if they match any of the transforms we built
 from our starting word. A match then means we can add up the number of 
 transforms on both sides and that is how many steps it would take to 
 get from one word to another by adding and subtracting letters.</p>
+</div>
+</div>
+
+<div class="wrap">
+<h1><a href="../../docs/lua.wetgenes.txt.words.transform">lua.wetgenes.txt.words.transform</a></h1>
+<div class="source"><a href="https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua#L124">https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua</a></div>
+<div><pre><code>words = wtxtwords.transform(word,maxdepth,words)
+</code></pre>
+<p>This is an internal function used when finding possible transforms from 
+one word to another.</p>
+<p>Transform one word into a map of word-&gt;depth for possible miss 
+spellings using a subtractive transform ( we simply remove one letter 
+per depth step ) </p>
+<p>The word you pass in will have a depth of 1 and then all the words that 
+can be formed by taking away one letter will have a depth of 2 and so 
+on.</p>
 </div>
 </div>
 

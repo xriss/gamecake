@@ -266,7 +266,7 @@
     "name" : "levels"
    } ,
    {
-    "count" : 736 ,
+    "count" : 738 ,
     "name" : "lua"
    } ,
    {
@@ -466,7 +466,7 @@
     "name" : "lua.box3d.world.step"
    } ,
    {
-    "count" : 681 ,
+    "count" : 683 ,
     "name" : "lua.wetgenes"
    } ,
    {
@@ -2978,7 +2978,7 @@
     "name" : "lua.wetgenes.tsv.load"
    } ,
    {
-    "count" : 23 ,
+    "count" : 25 ,
     "name" : "lua.wetgenes.txt"
    } ,
    {
@@ -3058,12 +3058,20 @@
     "name" : "lua.wetgenes.txt.utf.string"
    } ,
    {
-    "count" : 3 ,
+    "count" : 5 ,
     "name" : "lua.wetgenes.txt.words"
    } ,
    {
     "count" : 1 ,
     "name" : "lua.wetgenes.txt.words.load"
+   } ,
+   {
+    "count" : 1 ,
+    "name" : "lua.wetgenes.txt.words.nyms"
+   } ,
+   {
+    "count" : 1 ,
+    "name" : "lua.wetgenes.txt.words.spell"
    } ,
    {
     "count" : 1 ,
@@ -3511,7 +3519,7 @@
    } ,
    {
     "body" : "" ,
-    "count" : 736 ,
+    "count" : 738 ,
     "name" : "lua"
    } ,
    {
@@ -3899,7 +3907,7 @@
    } ,
    {
     "body" : "<pre><code>local wetgenes=require(&quot;wetgenes&quot;)\n</code></pre>\n<p>Simple generic functions that are intended to be useful for all \nwetgenes.* modules.</p>\n<p>Probably best to cherry pick a few functions you need and export then like so.</p>\n<pre><code>local export,lookup,deepcopy=require(&quot;wetgenes&quot;):export(&quot;export&quot;,&quot;lookup&quot;,&quot;deepcopy&quot;)\n</code></pre>\n" ,
-    "count" : 681 ,
+    "count" : 683 ,
     "file" : "../lua/wetgenes/init.lua" ,
     "line" : 5 ,
     "name" : "lua.wetgenes" ,
@@ -8875,7 +8883,7 @@
    } ,
    {
     "body" : "" ,
-    "count" : 23 ,
+    "count" : 25 ,
     "name" : "lua.wetgenes.txt"
    } ,
    {
@@ -9032,7 +9040,7 @@
    } ,
    {
     "body" : "<p>(C) 2023 Kriss Blank and released under the MIT license, see \n<a href=\"http://opensource.org/licenses/MIT\">http://opensource.org/licenses/MIT</a> for full license text.</p>\n<pre><code>local wtxtwords=require(&quot;wetgenes.txt.words&quot;)\n</code></pre>\n<p>See <a href=\"https://github.com/xriss/engrish\">https://github.com/xriss/engrish</a> for source of words and possible \nalternative licenses.\n  </p>\n" ,
-    "count" : 3 ,
+    "count" : 5 ,
     "file" : "../lua/wetgenes/txt/words.lua" ,
     "line" : 1 ,
     "name" : "lua.wetgenes.txt.words" ,
@@ -9042,15 +9050,31 @@
     "body" : "<pre><code>yes = wtxtwords.check(word)\n</code></pre>\n<p>This is a fast check if the word exists.</p>\n<p>May call wtxtwords.load() to auto load data.</p>\n" ,
     "count" : 1 ,
     "file" : "../lua/wetgenes/txt/words.lua" ,
-    "line" : 101 ,
+    "line" : 100 ,
     "name" : "lua.wetgenes.txt.words.load" ,
     "url" : "https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua"
    } ,
    {
-    "body" : "<pre><code>list = wtxtwords.transform(word,count,addletters,subletters)\n</code></pre>\n<p>Returns a table of upto count correctly spelled words that you may have \nmiss spelt given the input word ordered by probability.</p>\n<p>If the input word is spelled correctly then it will probably be the \nfirst word in this list but that is not guaranteed.</p>\n<p>addletters is the maximum number of additive transforms, the higher \nthis number the slower this function and it defaults to 4.</p>\n<p>subletters is the maximum number of subtractive transforms and will not \nhave much impact on speed, this defaults to the same value as \naddletters.</p>\n<p>We run subletters subtractive transforms on our starting word and then \nwe scan all possible words and perform addletters number of subtractive \ntransforms on them and see if they match any of the transforms we built \nfrom our starting word. A match then means we can add up the number of \ntransforms on both sides and that is how many steps it would take to \nget from one word to another by adding and subtracting letters.</p>\n" ,
+    "body" : "<pre><code>synonyms,antonyms = wtxtwords.nyms(word)\n</code></pre>\n<p>Get list of words related to this one by meaning.</p>\n" ,
     "count" : 1 ,
     "file" : "../lua/wetgenes/txt/words.lua" ,
-    "line" : 169 ,
+    "line" : 245 ,
+    "name" : "lua.wetgenes.txt.words.nyms" ,
+    "url" : "https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua"
+   } ,
+   {
+    "body" : "<pre><code>list = wtxtwords.spell(word,count,addletters,subletters)\n</code></pre>\n<p>Returns a table of upto count correctly spelled words that you may have \nmiss spelt given the input word ordered by probability.</p>\n<p>If the input word is spelled correctly then it will probably be the \nfirst word in this list but that is not guaranteed.</p>\n<p>addletters is the maximum number of additive transforms, the higher \nthis number the slower this function and it defaults to 4.</p>\n<p>subletters is the maximum number of subtractive transforms and will not \nhave much impact on speed, this defaults to the same value as \naddletters.</p>\n<p>We run subletters subtractive transforms on our starting word and then \nwe scan all possible words and perform addletters number of subtractive \ntransforms on them and see if they match any of the transforms we built \nfrom our starting word. A match then means we can add up the number of \ntransforms on both sides and that is how many steps it would take to \nget from one word to another by adding and subtracting letters.</p>\n" ,
+    "count" : 1 ,
+    "file" : "../lua/wetgenes/txt/words.lua" ,
+    "line" : 168 ,
+    "name" : "lua.wetgenes.txt.words.spell" ,
+    "url" : "https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua"
+   } ,
+   {
+    "body" : "<pre><code>words = wtxtwords.transform(word,maxdepth,words)\n</code></pre>\n<p>This is an internal function used when finding possible transforms from \none word to another.</p>\n<p>Transform one word into a map of word-&gt;depth for possible miss \nspellings using a subtractive transform ( we simply remove one letter \nper depth step ) </p>\n<p>The word you pass in will have a depth of 1 and then all the words that \ncan be formed by taking away one letter will have a depth of 2 and so \non.</p>\n" ,
+    "count" : 1 ,
+    "file" : "../lua/wetgenes/txt/words.lua" ,
+    "line" : 124 ,
     "name" : "lua.wetgenes.txt.words.transform" ,
     "url" : "https://github.com/xriss/gamecake/blob/master/lua/wetgenes/txt/words.lua"
    } ,
