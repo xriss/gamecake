@@ -35,7 +35,7 @@ M.txt_nouns={}
 
 do
 	local wzips=require("wetgenes.zips")
-	local filename="lua/wetgenes/txt/words/eng.tsv"
+	local filename="lua/wetgenes/txt/words/eng_words.tsv"
 	local lines=assert(wzips.readfile(filename),"file not found: "..filename)
 	--print(words)
 	for line in lines:gmatch("[^\n]+") do

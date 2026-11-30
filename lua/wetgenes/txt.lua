@@ -1238,6 +1238,12 @@ assign the lexxer code in charge of highlights
 		
 		txt.lex=wtxtlex.list[txt.lexer] -- the lex to use (if any)
 		
+		-- default to text
+		if not txt.lex then
+			txt.lexer="txt" -- generic
+			txt.lex=wtxtlex.list[txt.lexer] -- the lex to use (if any)
+		end
+		
 		txt.clear_caches()
 		
 	end
