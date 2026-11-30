@@ -250,6 +250,7 @@ Get list of words related to this one by meaning.
 
 ]]
 M.nyms=function(word)
+	word=word:lower()
 	local syn={}
 	local ant={}
 
@@ -295,6 +296,15 @@ M.nyms=function(word)
 	--RINT("SYN:",table.concat(syn," "))
 	--RINT("ANT:",table.concat(ant," "))
 
+	if (#syn==0) and (#ant==0) then -- try a root word maybe
+		for _,en in pairs(M.lang.inflects.all or {}) do
+			if en == word:sub(#word+1-#en) then
+				local v=word:sub(1,#word-#en)
+				syn,ant=M.nyms(v)
+				if (#syn~=0) or (#ant~=0) then break end -- found something
+			end
+		end
+	end
 
 	return syn,ant
 end

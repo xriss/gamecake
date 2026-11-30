@@ -815,6 +815,7 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			end
 		end
 
+		local MAX_MENU_LIST=32
 		local spells=false
 		local fspells=function()
 			if spells then return spells end
@@ -826,6 +827,10 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			end
 			for i=1,#words do
 				spells[#spells+1]={id="edit_spell",text=words[i],user=i}
+				if i>=MAX_MENU_LIST then break end -- force limit
+			end
+			if #spells==0 then
+				spells[#spells+1]={text="N/A"}
 			end
 			return spells
 		end
@@ -845,6 +850,10 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			local nyms=fnyms()
 			for i=1,#nyms[1] do
 				synonyms[#synonyms+1]={id="edit_spell",text=nyms[1][i],user=i}
+				if i>=MAX_MENU_LIST then break end -- force limit
+			end
+			if #synonyms==0 then
+				synonyms[#synonyms+1]={text="N/A"}
 			end
 			return synonyms
 		end
@@ -855,6 +864,10 @@ function wtexteditor.mouse(pan,act,_x,_y,keyname)
 			local nyms=fnyms()
 			for i=1,#nyms[2] do
 				antonyms[#antonyms+1]={id="edit_spell",text=nyms[2][i],user=i}
+				if i>=MAX_MENU_LIST then break end -- force limit
+			end
+			if #antonyms==0 then
+				antonyms[#antonyms+1]={text="N/A"}
 			end
 			return antonyms
 		end
