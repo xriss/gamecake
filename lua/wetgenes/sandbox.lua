@@ -218,7 +218,11 @@ sandbox.load_lson=sandbox.lson
 local sortedpairs = function( tab )
 	local order={}
 	for n,v in pairs(tab) do order[#order+1]=n end
-	table.sort(order)
+	table.sort(order,function(a,b)
+		local ta,tb = type(a),type(b)
+		if ta==tb then return a<b end
+		return ta<tb
+	end)
 	local idx=0
 	return function()
 		idx=idx+1

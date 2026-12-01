@@ -1,7 +1,6 @@
 
 local wstr=require("wetgenes.string")
 
-local chatdown=require("wetgenes.gamecake.fun.chatdown")	-- conversation trees
 local bitdown=require("wetgenes.gamecake.fun.bitdown")		-- ascii to bitmap
 local chipmunk=require("wetgenes.chipmunk")					-- 2d physics https://chipmunk-physics.net/
 
