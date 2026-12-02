@@ -102,43 +102,45 @@ local gene_filter=genes.gene_filter
 
 
 -- create a wave duty function, this squishes a waves time
--- default values are all 0.5 and can be dragged left to 0 or right to 1
+-- default duty values are all 0.5 and can be dragged left to 0 or right to 1
 -- first number is middle of wave ( main duty )
 -- second (optional) number is middle of left part of wave
 -- third (optional) number is middle of right part of wave
+-- last number is phase 0-1
 genes.gene_duty=function(b,a,c,p)
 	if not p then p=0 end -- adjust phase eg 0.25 makes sin become cos
 	-- defaults to middle of each section, half on half off
-	if not b then b=0.5 end
 	if not a then a=0.5 end
+	if not b then b=0.5 end
 	if not c then c=0.5 end
+	local ta,tb,tc
 	local recalc=function()
 		-- convert into wave time
-		local ta=b*a
-		local tb=b
-		local tc=1-((1-b)*c)
+		ta=b*a
+		tb=b
+		tc=1-((1-b)*(1-c))
 		-- clamp
 		if ta<0 then ta=0 end ; if ta>1 then ta=1 end
 		if tb<0 then tb=0 end ; if tb>1 then tb=1 end
 		if tc<0 then tc=0 end ; if tc>1 then tc=1 end
 	end
 	recalc()
-	return function(t,na,nb,nc)
-	
+	return function(t,nb,na,nc,np)
 		-- adjust duty
 		if na and na~=a then
 			a=na
 			if nb and nb~=b then b=nb end
-			if nc and nc~=c then c=nb end
+			if nc and nc~=c then c=nc end
 			recalc()
 		elseif nb and nb~=b then
 			b=nb
-			if nc and nc~=c then c=nb end
+			if nc and nc~=c then c=nc end
 			recalc()
 		elseif nc and nc~=c then
-			c=nb
+			c=nc
 			recalc()
 		end
+		p=np or p
 
 		t=t%1
 		if t==0 then return 0 end -- catch 0 and 1 prevents possible divide by 0
@@ -151,7 +153,7 @@ genes.gene_duty=function(b,a,c,p)
 		elseif t<1  then -- tc cant be 1
 			return ((((t-tc)/(1 -tc))*0.25)+0.75+p)%1
 		end
-		return (1+p)%1 -- catch 1
+		return (1+p)%1 -- sanity catch 1 
 	end
 end
 local gene_duty=genes.gene_duty
@@ -179,11 +181,11 @@ end
 local gene_note=genes.gene_note
 
 -- combine note and duty returning a 0-1 phase only
-genes.gene_note_duty=function(note,gb,ga,gc)
+genes.gene_note_duty=function(note,gb,ga,gc,gp)
 	local ramp=gene_note(note)
-	local duty=gene_duty(gb,ga,gc)
-	return function(t,note,gb,ga,gc)
-		return duty( ramp(t,note) , gb,ga,gc )
+	local duty=gene_duty(gb,ga,gc,gp)
+	return function(t,note,gb,ga,gc,gp)
+		return duty( ramp(t,note) , gb,ga,gc,gp )
 	end
 end
 local gene_note_duty=genes.gene_note_duty
@@ -284,25 +286,25 @@ end
 
 ]]
  -- steps is the number of values in a white noise wave cycle
-genes.wave_whitenoise=function(t,steps,seed)
+genes.wave_noise=function(t,steps,seed)
 	local idx=1+(math.floor((t*(steps or 2))+(seed or 0))%65536)
 	return (genes.rnds[idx]*2)-1
 end
-local wave_whitenoise=genes.wave_whitenoise
+local wave_noise=genes.wave_noise
 
-genes.gene_whitenoise=function(note,steps,seed)
+genes.gene_noise=function(note,steps,seed)
 	local ramp=gene_note(note)
 	return function(t,note)
-		return wave_whitenoise( ramp(t,note) ,steps,seed )
+		return wave_noise( ramp(t,note) ,steps,seed )
 	end
 end
 
-genes.gene_duty_whitenoise=function(note,steps,seed,b,a,c,p)
+genes.gene_duty_noise=function(note,b,a,c,p,steps,seed)
 	local ramp=gene_note(note)
 	local duty=gene_duty(b,a,c,p)
-	return function(t,note,b,a,c)
+	return function(t,note,b,a,c,p)
 		local r=ramp(t,note)
-		return wave_whitenoise( math.floor(r) + duty( r , b,a,c) , steps,seed )
+		return wave_noise( math.floor(r) + duty( r , b,a,c,p) , steps,seed )
 	end
 end
 
@@ -333,8 +335,9 @@ end
 genes.gene_duty_sin=function(note,b,a,c,p)
 	local ramp=gene_note(note)
 	local duty=gene_duty(b,a,c,p)
-	return function(t,note)
-		return wave_sin( duty( ramp(t,note) , b,a,c) )
+	duty( ramp(0,note) , b,a,c,p)
+	return function(t,note,b,a,c,p)
+		return wave_sin( duty( ramp(t,note) , b,a,c,p) )
 	end
 end
 
@@ -370,8 +373,8 @@ end
 genes.gene_duty_triangle=function(note,b,a,c,p)
 	local ramp=gene_note(note)
 	local duty=gene_duty(b,a,c,p)
-	return function(t,note)
-		return wave_triangle( duty( ramp(t,note) , b,a,c) )
+	return function(t,note,b,a,c,p)
+		return wave_triangle( duty( ramp(t,note) , b,a,c,p) )
 	end
 end
 
@@ -401,8 +404,8 @@ end
 genes.gene_duty_sawtooth=function(note,b,a,c,p)
 	local ramp=gene_note(note)
 	local duty=gene_duty(b,a,c,p)
-	return function(t,note)
-		return wave_sawtooth( duty( ramp(t,note) , b,a,c) )
+	return function(t,note,b,a,c,p)
+		return wave_sawtooth( duty( ramp(t,note) , b,a,c,p) )
 	end
 end
 
@@ -432,8 +435,8 @@ end
 genes.gene_duty_toothsaw=function(note,b,a,c,p)
 	local ramp=gene_note(note)
 	local duty=gene_duty(b,a,c,p)
-	return function(t,note)
-		return wave_toothsaw( duty( ramp(t,note) , b,a,c) )
+	return function(t,note,b,a,c,p)
+		return wave_toothsaw( duty( ramp(t,note) , b,a,c,p) )
 	end
 end
 
@@ -464,7 +467,32 @@ end
 genes.gene_duty_square=function(note,b,a,c,p)
 	local ramp=gene_note(note)
 	local duty=gene_duty(b,a,c,p)
-	return function(t,note)
-		return wave_square( duty( ramp(t,note) , b,a,c) )
+	return function(t,note,b,a,c,p)
+		return wave_square( duty( ramp(t,note) , b,a,c,p) )
 	end
+end
+
+-- basic wavenames to number ids
+genes.wave_names={
+	"sin",
+	"square",
+	"triangle",
+	"sawtooth",
+	"toothsaw",
+	"noise",
+}
+for n,s in ipairs(genes.wave_names) do genes.wave_names[s]=n end
+
+genes.gene_wave=function(n,...)
+	if type(n)~="string" then -- name or number
+		n=genes.wave_names[n or 1] or genes.wave_names[1]
+	end
+	return (genes["gene_"..n])(...)
+end
+
+genes.gene_duty_wave=function(n,...)
+	if type(n)~="string" then -- name or number
+		n=genes.wave_names[n or 1] or genes.wave_names[1]
+	end
+	return (genes["gene_duty_"..n])(...)
 end
