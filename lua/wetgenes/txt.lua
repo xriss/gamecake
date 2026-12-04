@@ -14,7 +14,7 @@ local wtxtdiff=require("wetgenes.txt.diff")
 local wtxtlex =require("wetgenes.txt.lex")
 
 local wpath=require("wetgenes.path")
-local wjson=require("wetgenes.json")
+local djon=require("djon")
 
 -- manage the text data part of a text editor
 
@@ -96,6 +96,7 @@ M.construct=function(txt)
 -- replace the text on line idx between fb and tb (bytes) inclusive with the given string
 -- this *MUST* be a like for like hacky replacement as far as the lexer is concerned
 -- as we are trying not to clear all caches, just slightly tweak this one line
+--[[
 	txt.tweak_string=function(idx,fb,tb,str)
 
 		txt.strings_text=nil	-- explicit since we are avoiding clear_caches here
@@ -111,6 +112,7 @@ M.construct=function(txt)
 		txt.get_cache_lex(idx)
 
 	end
+]]
 
 	txt.del_cache=function(idx)
 		txt.caches[idx]=nil
@@ -1293,30 +1295,12 @@ get the lexxer cache for the given line
 
 		if string.lower(string.sub(cache.tokens,1,8))=="cccccccc" then -- must have at least this much comment to be valid
 			local t=string.sub(cache.string,3,8) -- first two chars can be any single line comment starter
-			if t=="SWED+{" or t=="SWED-{" then -- must have this magic string to be a tweakable value
+			if t=="SWED+{" or t=="SWED-{" or t=="SWED+[" or t=="SWED-[" then -- must have this magic string to be a tweakable value
 				-- we can disable display by changing from SWED+{ to SWED-{ in code so we can easily be reenabled by hand
-				local config ; pcall(function() config=wjson.decode( string.sub(cache.string,8) ) end)
+				local config ; pcall(function() config=djon.load( string.sub(cache.string,8) ) end)
 				local mode=string.sub(cache.string,7,7) 
 				-- this is config state that must be preserved in the text
 				if type(config)=="table" then -- there should be valid json after the SWED+
-					if not config.class then config.class="number" end -- probably a number
-					local def={}
-					if config.class=="number" then
-						def={ -- provide defaults and valid options
-							class="number",
-							min=0,
-							max=1,
-							step=0.01,
-							fmt="%.2f",
-							vec=1,
-						}
-					end
-					for n,v in pairs(def) do
-						if not config[n] then config[n]=v end -- defaults
-					end
-					for n,v in pairs(config) do
-						if not def[n] then config[n]=nil end -- cleanup data so unknown junk is removed
-					end
 					local swed={config=config,idx=idx,mode=mode} -- the full state that can be calculated from this data
 					cache.swed=swed
 				end

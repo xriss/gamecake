@@ -256,6 +256,18 @@ M.construct=function(undo,txt)
 					end
 				end
 			end
+		else
+			local it = undo.list_get(undo.index)
+			if it and ( type(it[1]) == "number" ) then -- an insert packet
+				if it[1] == ptr then -- same position
+					if it[3]==delete_string then -- replacing an old change
+						it[3]=insert_string -- so merge both changes forgetting the old one
+						undo.list_set(undo.index,it)
+						return
+					end
+				end
+			end
+
 		end
 
 		undo.list_push({ptr,delete_string,insert_string})

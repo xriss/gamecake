@@ -12,7 +12,7 @@ local wwin=require("wetgenes.win")
 local wstring=require("wetgenes.string")
 local pack=require("wetgenes.pack")
 local wutf=require("wetgenes.txt.utf")
-local wjson=require("wetgenes.json")
+local djon=require("djon")
 
 local _,lfs=pcall( function() return require("lfs") end ) ; lfs=_ and lfs
 
@@ -228,7 +228,117 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 			return string.sub( c.string , s , e )
 		end
 	end
+	
+	local vector={} -- empty
+	if swed.config[1] then -- a list
+		local t=type( swed.config[1] )
+		if t=="number" then -- number
+			vector={ swed.config }
+		elseif t=="table" then -- vector
+			vector=swed.config
+		end
+	end
 
+	if #vector>0 then
+		if swed.mode=="+" then
+			swed.fakeline=math.ceil(#vector/2)*2 -- hide text and leave space for this many lines
+		end
+		
+		local sx=8
+		local sy=16
+
+		local hx=widget.hx-8
+		local gx=0
+		if not widget.opts.gutter_disable then
+			gx=widget.gutter*sx
+		end
+		local px=gx
+		local py=(y-1)*sy
+
+		if not swed.data then -- reuse old data
+			swed.data={}
+			swed.data.hook_reset=function(hook,data)
+				if hook=="click" then
+					for i=1,#vector do
+						local v=vector[i]
+						swed.data[i]:value(v[4] or 0) -- reset
+					end
+				end
+			end
+			swed.data.hook_slide=function(hook,data)
+				if hook=="value" then
+					local v=vector[data.user]
+					local fmt=v[5] or "%.2f"
+					local n=data:value()
+					local cy=swed.idx+1
+					local c=widget.txt.get_cache_lex( cy )
+					local fb,tb=tokefind(data.user,c,"0+")
+					if fb and tb then
+						local sn=string.format(fmt,n)
+						widget.txt.mark(cy,fb,cy,tb+1)
+						widget.txt.undo.replace(sn)
+						widget.txt_dirty=true
+					end
+				end
+			end
+			swed.data.hook_show=function(hook,data)
+				if hook=="value" then
+					local oldmode=swed.mode
+					if data:value()==0 then swed.mode="-" else swed.mode="+" end
+					if oldmode~=swed.mode then
+						widget.txt.mark(swed.idx,7,swed.idx,8)
+						widget.txt.undo.replace(swed.mode)
+						widget.txt_dirty=true
+					end
+				end
+			end
+			swed.data.show=wdata.new_data({max=1,min=0,num=(swed.mode=="+") and 1 or 0,step=1,master=widget.master,hooks=swed.data.hook_show})
+
+			local c=widget.txt.get_cache_lex( swed.idx+1 )
+			for i=1,#vector do
+				local v=vector[i]
+				if type(v)~="table" then break end
+--RINT(#vector,v)
+				local s=tokefindstr(i,c,"0+")
+				local n=tonumber(s) or 0
+				local min=tonumber(v[1]) or 0
+				local max=tonumber(v[2]) or 0
+				local step=tonumber(v[3]) or 0
+				swed.data[i]=wdata.new_data({user=i,
+					min=min , max=max , step=step , num=n ,
+					master=widget.master,hooks=swed.data.hook_slide})
+			end
+
+		end
+
+		local c=widget.txt.get_cache_lex( swed.idx+1 )
+		for i=1,#vector do
+			local s=tokefindstr(i,c,"0+")
+			if not tonumber(s) then swed.fakeline=nil end
+		end
+
+	-- basic container widgets
+		swed.wgutter = widget.scroll_widget:add{class="fill",hx=gx,   hy=sy*((swed.fakeline or 1)+1),px=0, py=py,fbo=true}
+		swed.wtext   = widget.scroll_widget:add{class="fill",hx=sx*80,hy=sy*(swed.fakeline or 1),px=px,py=py,fbo=true}
+
+		swed.wgutter:add{hx=gx-sx*2,hy=sy*1}
+		swed.wgutter:add{class="checkbox",hx=sx*2,hy=sy*1,color=0,text_false="+",text_true="-",data=swed.data.show}
+
+		if swed.mode=="+" and swed.fakeline then
+			swed.wgutter:add{hx=gx-sx*4,hy=sy*1}
+			swed.wgutter:add{class="button",x=0,y=sy,hx=sx*2,hy=sy*1,color=0,text="X",hooks=swed.data.hook_reset}
+			for i=1,#vector do
+				local v=vector[i]
+				swed.wtext:add{class="slide",hx=sx*32,hy=sy*2,color=0,datx=swed.data[i],data="datx"}
+				swed.wtext:add{hx=sx*8,hy=sy*1}
+			end
+		end
+
+		widget.scroll_widget:resize_and_layout()
+
+	end
+
+--[[
 	if swed.config.class=="number" then -- number tweak, read inputs and sanatise them
 
 		local min  =tonumber(swed.config.min)  or 0
@@ -315,6 +425,7 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 		widget.scroll_widget:resize_and_layout()
 
 	end
+]]
 
 --	dump(pan)
 end
