@@ -209,11 +209,12 @@ end
 wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 
 	local tokefind=function(i,c,p)
+		if not p then p="%-?[%d%.]+" end -- number pattern
 		if c.tokens and c.string then
 			local start=1
 			local idx=1
 			while true do
-				local s,e=string.find(c.tokens,p,start)
+				local s,e=string.find(c.string,p,start)
 				if not s then break end
 				if idx==i then return c.cb[s],c.cb[e] end
 				idx=idx+1
@@ -225,7 +226,7 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 	local tokefindstr=function(i,c,p)
 		local s,e=tokefind(i,c,p)
 		if s then
-			return string.sub( c.string , s , e )
+			return string.sub( c.string , s , e ),s,e
 		end
 	end
 	
@@ -246,6 +247,7 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 		
 		local sx=8
 		local sy=16
+		widget.scroll_widget.text_size=16
 
 		local hx=widget.hx-8
 		local gx=0
@@ -272,12 +274,16 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 					local n=data:value()
 					local cy=swed.idx+1
 					local c=widget.txt.get_cache_lex( cy )
-					local fb,tb=tokefind(data.user,c,"0+")
+					local so,fb,tb=tokefindstr(data.user,c)
 					if fb and tb then
 						local sn=string.format(fmt,n)
-						widget.txt.mark(cy,fb,cy,tb+1)
-						widget.txt.undo.replace(sn)
-						widget.txt_dirty=true
+						if so~=sn then -- change?
+							local oldmark={widget.txt.markget()}
+							widget.txt.mark(cy,fb,cy,tb+1)
+							widget.txt.undo.replace(sn)
+							widget.txt.mark(unpack(oldmark)) -- restore cursor
+							widget.txt_dirty=true
+						end
 					end
 				end
 			end
@@ -286,8 +292,10 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 					local oldmode=swed.mode
 					if data:value()==0 then swed.mode="-" else swed.mode="+" end
 					if oldmode~=swed.mode then
+						local oldmark={widget.txt.markget()}
 						widget.txt.mark(swed.idx,7,swed.idx,8)
 						widget.txt.undo.replace(swed.mode)
+						widget.txt.mark(unpack(oldmark)) -- restore cursor
 						widget.txt_dirty=true
 					end
 				end
@@ -299,7 +307,7 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 				local v=vector[i]
 				if type(v)~="table" then break end
 --RINT(#vector,v)
-				local s=tokefindstr(i,c,"0+")
+				local s=tokefindstr(i,c)
 				local n=tonumber(s) or 0
 				local min=tonumber(v[1]) or 0
 				local max=tonumber(v[2]) or 0
@@ -313,8 +321,10 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 
 		local c=widget.txt.get_cache_lex( swed.idx+1 )
 		for i=1,#vector do
-			local s=tokefindstr(i,c,"0+")
-			if not tonumber(s) then swed.fakeline=nil end
+			local s=tokefindstr(i,c)
+			local n=tonumber(s)
+			if n then swed.data[i]:value(n)
+			else swed.fakeline=nil end
 		end
 
 	-- basic container widgets
@@ -322,11 +332,11 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 		swed.wtext   = widget.scroll_widget:add{class="fill",hx=sx*80,hy=sy*(swed.fakeline or 1),px=px,py=py,fbo=true}
 
 		swed.wgutter:add{hx=gx-sx*2,hy=sy*1}
-		swed.wgutter:add{class="checkbox",hx=sx*2,hy=sy*1,color=0,text_false="+",text_true="-",data=swed.data.show}
+		swed.wgutter:add{class="checkbox",hx=sx*2,hy=sy*1,color=0,text_false="+",text_true="-",data=swed.data.show,text_size=12}
 
 		if swed.mode=="+" and swed.fakeline then
-			swed.wgutter:add{hx=gx-sx*4,hy=sy*1}
-			swed.wgutter:add{class="button",x=0,y=sy,hx=sx*2,hy=sy*1,color=0,text="X",hooks=swed.data.hook_reset}
+--			swed.wgutter:add{hx=gx-sx*2,hy=sy*1}
+			swed.wgutter:add{class="button",hx=sx*5,hy=sy/2,color=0,text="Reset",hooks=swed.data.hook_reset,text_size=8}
 			for i=1,#vector do
 				local v=vector[i]
 				swed.wtext:add{class="slide",hx=sx*32,hy=sy*2,color=0,datx=swed.data[i],data="datx"}
@@ -1660,6 +1670,7 @@ function wtexteditor.setup(widget,def)
 -- internal functions
 	widget.allow_changes		=	wtexteditor.allow_changes
 	widget.texteditor_refresh	=	wtexteditor.texteditor_refresh
+	widget.texteditor_refresh_swed	=	wtexteditor.texteditor_refresh_swed
 	widget.texteditor_hooks		=	function(act,w) return wtexteditor.texteditor_hooks(widget,act,w) end
 	widget.scroll_to_view		=	wtexteditor.scroll_to_view
 	widget.scroll_to_line		=	wtexteditor.scroll_to_line

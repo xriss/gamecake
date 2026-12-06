@@ -764,6 +764,11 @@ cut out the text in the marked area (if marked) and set the cursor to this locat
 
 ]]
 	txt.cut=function(fy,fx,ty,tx)
+		local s=txt._cut(fy,fx,ty,tx)
+		if s then hook("changed") end
+		return s
+	end
+	txt._cut=function(fy,fx,ty,tx) -- internal function that does not fire hook so can be combined
 	
 		local setcursor=not fx
 	
@@ -842,8 +847,6 @@ cut out the text in the marked area (if marked) and set the cursor to this locat
 			
 			if s=="" then
 				s=nil
-			else
-				hook("changed")
 			end
 
 			return s
@@ -1294,13 +1297,13 @@ get the lexxer cache for the given line
 --print("tokens",cache.tokens)
 
 		if string.lower(string.sub(cache.tokens,1,8))=="cccccccc" then -- must have at least this much comment to be valid
-			local t=string.sub(cache.string,3,8) -- first two chars can be any single line comment starter
-			if t=="SWED+{" or t=="SWED-{" or t=="SWED+[" or t=="SWED-[" then -- must have this magic string to be a tweakable value
-				-- we can disable display by changing from SWED+{ to SWED-{ in code so we can easily be reenabled by hand
+			local t=string.sub(cache.string,3,7) -- first two chars can be any single line comment starter
+			if t=="SWED+" or t=="SWED-" then -- must have this magic string to be a tweakable value
+				-- we can disable display by changing from SWED+ to SWED- in code so we can easily be reenabled by hand
 				local config ; pcall(function() config=djon.load( string.sub(cache.string,8) ) end)
 				local mode=string.sub(cache.string,7,7) 
 				-- this is config state that must be preserved in the text
-				if type(config)=="table" then -- there should be valid json after the SWED+
+				if type(config)=="table" then -- there should be valid json(djon) object or array after the SWED+
 					local swed={config=config,idx=idx,mode=mode} -- the full state that can be calculated from this data
 					cache.swed=swed
 				end

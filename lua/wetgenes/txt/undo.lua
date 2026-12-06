@@ -143,7 +143,7 @@ M.construct=function(undo,txt)
 				end
 				return false
 			end
-			txt.cut()
+			txt._cut()
 			txt.insert(it[3])
 			return true
 		elseif ru==2 then -- undo
@@ -164,7 +164,7 @@ M.construct=function(undo,txt)
 				end
 				return false
 			end
-			txt.cut()
+			txt._cut()
 			txt.insert(it[2])
 			return true
 		end
@@ -308,7 +308,7 @@ M.construct=function(undo,txt)
 		local o=txt.copy()
 		if o and #o > 0 then
 			undo.remember(s,wutf.length(o),txt.fy,txt.fx)
-			txt.cut()
+			txt._cut()
 			return txt.insert(s)
 		else
 			undo.remember(s)
@@ -321,7 +321,7 @@ M.construct=function(undo,txt)
 		local o=txt.copy()
 		if o and #o > 0 then
 			undo.remember(s,wutf.length(o),txt.fy,txt.fx)
-			txt.cut()
+			txt._cut()
 			txt.insert(s)
 		else
 			undo.remember(s)
