@@ -22,6 +22,49 @@ local djon=require("djon")
 --module
 local M={ modname=(...) } ; package.loaded[M.modname]=M
 
+-- line a is the swed line line b is the code line with data,
+-- first two chars before swed be anything
+M.parse_swed=function(a,b)
+	local ret
+
+	a=a or ""
+	b=b or ""
+	
+	local pre=a:sub(3,7)
+	if  pre=="SWED-" or pre=="SWED+" then
+		pcall(function() ret=djon.load(a:sub(8)) end)
+		if type(ret)=="table" then -- must be table with
+			if ret[1] then ret={values=ret} end -- promote array to .values
+			if type(ret.values)=="table" then
+				if type(ret.values[1])=="number" then ret.values={ret.values} end -- wrap single value
+				ret.class=ret.class or "number" -- set default class to number 
+				ret.name=b:match("^%s*(%w+)%s*%=") -- the string before = on the next line
+				local vi=1 -- next value search starts here
+				if type(ret.values=="table") then
+					for i,d in ipairs(ret.values or {}) do
+						if ret.class=="number" then
+							d.min     =d.min     or tonumber(d[1]) or 0
+							d.max     =d.max     or tonumber(d[2]) or 1
+							d.step    =d.step    or tonumber(d[3]) or 0.01
+							d.default =d.default or tonumber(d[4]) or 0
+							d.fmt     =d.fmt     or tostring(d[5]) or "%.2f"
+							while #d>0 do d[#d]=nil end -- remove array shortcut
+							
+							d.vs , d.ve = b:find("%-?[%d%.]+",vi)
+							if d.vs and d.ve then
+								vi=d.ve+1 -- start next number search here
+								d.raw=b:sub(d.vs,d.ve)
+								d.value=tonumber(d.raw)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return ret
+end
 
 M.construct=function(txt)
 	txt = txt or {}
@@ -1300,8 +1343,9 @@ get the lexxer cache for the given line
 			local t=string.sub(cache.string,3,7) -- first two chars can be any single line comment starter
 			if t=="SWED+" or t=="SWED-" then -- must have this magic string to be a tweakable value
 				-- we can disable display by changing from SWED+ to SWED- in code so we can easily be reenabled by hand
-				local config ; pcall(function() config=djon.load( string.sub(cache.string,8) ) end)
+--				local config ; pcall(function() config=djon.load( string.sub(cache.string,8) ) end)
 				local mode=string.sub(cache.string,7,7) 
+				local config=M.parse_swed( cache.string , txt.strings[idx+1] )
 				-- this is config state that must be preserved in the text
 				if type(config)=="table" then -- there should be valid json(djon) object or array after the SWED+
 					local swed={config=config,idx=idx,mode=mode} -- the full state that can be calculated from this data
@@ -1313,6 +1357,7 @@ get the lexxer cache for the given line
 
 		return cache
 	end
+
 
 
 local string_find_next=function(s,t,p)

@@ -230,17 +230,10 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 		end
 	end
 	
-	local vector={} -- empty
-	if swed.config[1] then -- a list
-		local t=type( swed.config[1] )
-		if t=="number" then -- number
-			vector={ swed.config }
-		elseif t=="table" then -- vector
-			vector=swed.config
-		end
-	end
+	local vector=swed.config.values
 
-	if #vector>0 then
+	-- if class is number vector should have good data
+	if #vector>0 and swed.config.class=="number" then
 		if swed.mode=="+" then
 			swed.fakeline=math.ceil(#vector/2)*2 -- hide text and leave space for this many lines
 		end
@@ -263,20 +256,19 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 				if hook=="click" then
 					for i=1,#vector do
 						local v=vector[i]
-						swed.data[i]:value(v[4] or 0) -- reset
+						swed.data[i]:value(v.default or 0) -- reset
 					end
 				end
 			end
 			swed.data.hook_slide=function(hook,data)
 				if hook=="value" then
 					local v=vector[data.user]
-					local fmt=v[5] or "%.2f"
 					local n=data:value()
 					local cy=swed.idx+1
 					local c=widget.txt.get_cache_lex( cy )
 					local so,fb,tb=tokefindstr(data.user,c)
 					if fb and tb then
-						local sn=string.format(fmt,n)
+						local sn=string.format(v.fmt,n)
 						if so~=sn then -- change?
 							local oldmark={widget.txt.markget()}
 							widget.txt.mark(cy,fb,cy,tb+1)
@@ -309,11 +301,8 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 --RINT(#vector,v)
 				local s=tokefindstr(i,c)
 				local n=tonumber(s) or 0
-				local min=tonumber(v[1]) or 0
-				local max=tonumber(v[2]) or 0
-				local step=tonumber(v[3]) or 0
 				swed.data[i]=wdata.new_data({user=i,
-					min=min , max=max , step=step , num=n ,
+					min=v.min , max=v.max , step=v.step , num=n ,
 					master=widget.master,hooks=swed.data.hook_slide})
 			end
 
