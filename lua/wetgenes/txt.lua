@@ -36,25 +36,40 @@ M.parse_swed=function(a,b)
 		if type(ret)=="table" then -- must be table with
 			if ret[1] then ret={values=ret} end -- promote array to .values
 			if type(ret.values)=="table" then
-				if type(ret.values[1])=="number" then ret.values={ret.values} end -- wrap single value
+				if type(ret.values[1])~="table" then ret.values={ret.values} end -- wrap single value
 				ret.class=ret.class or "number" -- set default class to number 
 				ret.name=b:match("^%s*(%w+)%s*%=") -- the string before = on the next line
 				local vi=1 -- next value search starts here
 				if type(ret.values=="table") then
-					for i,d in ipairs(ret.values or {}) do
-						if ret.class=="number" then
-							d.min     =d.min     or tonumber(d[1]) or 0
-							d.max     =d.max     or tonumber(d[2]) or 1
-							d.step    =d.step    or tonumber(d[3]) or 0.01
-							d.default =d.default or tonumber(d[4]) or 0
-							d.fmt     =d.fmt     or tostring(d[5]) or "%.2f"
-							while #d>0 do d[#d]=nil end -- remove array shortcut
-							
-							d.vs , d.ve = b:find("%-?[%d%.]+",vi)
-							if d.vs and d.ve then
-								vi=d.ve+1 -- start next number search here
-								d.raw=b:sub(d.vs,d.ve)
-								d.value=tonumber(d.raw)
+					for i,d in ipairs(ret.values) do
+						if type(d)=="table" then
+							if i==1 and ( (type(d[1])=="string") or (type(d.def)=="string") ) then
+								ret.class="string" -- auto string class from default
+							end
+							if ret.class=="number" then
+								d.def  =d.def   or tonumber(d[1]) or 0
+								d.min  =d.min   or tonumber(d[2]) or 0
+								d.max  =d.max   or tonumber(d[3]) or 1
+								d.step =d.step  or tonumber(d[4]) or 0.01
+								d.fmt  =d.fmt   or tostring(d[5]) or "%.2f"
+								while #d>0 do d[#d]=nil end -- remove array shortcuts
+								
+								d.vs , d.ve = b:find("%-?[%d%.]+",vi)
+								if d.vs and d.ve then
+									vi=d.ve+1 -- start next number search here
+									d.string=b:sub(d.vs,d.ve)
+									d.value=tonumber(d.string)
+								end
+							elseif ret.class=="string" then
+								d.def =d.def or d[1] or ""
+								while #d>0 do d[#d]=nil end -- remove array shortcuts
+								d.vs , d.ve = b:find("%\".*%\"",vi) -- only simple " strings no \" fix
+								if d.vs and d.ve then
+									vi=d.ve+1 -- start next number search here
+									d.vs=d.vs+1
+									d.ve=d.ve-1
+									d.string=b:sub(d.vs,d.ve)
+								end
 							end
 						end
 					end
@@ -62,7 +77,12 @@ M.parse_swed=function(a,b)
 			end
 		end
 	end
-
+	if ret then -- sanity checks
+		if type(ret.values)~="table" then return end -- must have values
+		for i,v in ipairs(ret.values) do
+			if type(v)~="table" then return end -- values must be tables
+		end
+	end
 	return ret
 end
 
@@ -1345,7 +1365,7 @@ get the lexxer cache for the given line
 				-- we can disable display by changing from SWED+ to SWED- in code so we can easily be reenabled by hand
 --				local config ; pcall(function() config=djon.load( string.sub(cache.string,8) ) end)
 				local mode=string.sub(cache.string,7,7) 
-				local config=M.parse_swed( cache.string , txt.strings[idx+1] )
+				local config=M.parse_swed( cache.string , txt.strings[idx-1] )
 				-- this is config state that must be preserved in the text
 				if type(config)=="table" then -- there should be valid json(djon) object or array after the SWED+
 					local swed={config=config,idx=idx,mode=mode} -- the full state that can be calculated from this data
