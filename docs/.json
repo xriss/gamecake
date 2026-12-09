@@ -3224,7 +3224,7 @@
    "body" : "<p>a bang</p>\n" ,
    "count" : 1 ,
    "file" : "../lua/fun/81nvaders.fun.lua" ,
-   "line" : 798 ,
+   "line" : 903 ,
    "name" : "entities.systems.bang" ,
    "url" : "https://github.com/xriss/gamecake/blob/master/lua/fun/81nvaders.fun.lua"
   } ,
@@ -3240,7 +3240,7 @@
    "body" : "<p>The invading horde</p>\n" ,
    "count" : 1 ,
    "file" : "../lua/fun/81nvaders.fun.lua" ,
-   "line" : 527 ,
+   "line" : 529 ,
    "name" : "entities.systems.horde" ,
    "url" : "https://github.com/xriss/gamecake/blob/master/lua/fun/81nvaders.fun.lua"
   } ,
@@ -3248,7 +3248,7 @@
    "body" : "<p>an invader</p>\n" ,
    "count" : 1 ,
    "file" : "../lua/fun/81nvaders.fun.lua" ,
-   "line" : 394 ,
+   "line" : 396 ,
    "name" : "entities.systems.invader" ,
    "url" : "https://github.com/xriss/gamecake/blob/master/lua/fun/81nvaders.fun.lua"
   } ,
@@ -3280,7 +3280,7 @@
    "body" : "<p>a missile</p>\n" ,
    "count" : 1 ,
    "file" : "../lua/fun/81nvaders.fun.lua" ,
-   "line" : 659 ,
+   "line" : 716 ,
    "name" : "entities.systems.missile" ,
    "url" : "https://github.com/xriss/gamecake/blob/master/lua/fun/81nvaders.fun.lua"
   } ,
@@ -3320,7 +3320,7 @@
    "body" : "<p>The stars</p>\n" ,
    "count" : 1 ,
    "file" : "../lua/fun/81nvaders.fun.lua" ,
-   "line" : 1039 ,
+   "line" : 1187 ,
    "name" : "entities.systems.stars" ,
    "url" : "https://github.com/xriss/gamecake/blob/master/lua/fun/81nvaders.fun.lua"
   } ,
@@ -9251,7 +9251,7 @@
    "body" : "<p>Called once to setup things in the first update loop after hardware has \nbeen initialised.</p>\n" ,
    "count" : 1 ,
    "file" : "../lua/fun/81nvaders.fun.lua" ,
-   "line" : 1310 ,
+   "line" : 1458 ,
    "name" : "setup" ,
    "url" : "https://github.com/xriss/gamecake/blob/master/lua/fun/81nvaders.fun.lua"
   } ,
