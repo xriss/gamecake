@@ -331,7 +331,7 @@ add=function(i)
 	end
 
 	player.update=function()
-		local up=ups(0) -- the controls for this player
+		local up=ups(1) -- the controls for this player
 		
 		local px,py=player.body:position()
 		local vx,vy=player.body:velocity()
@@ -351,13 +351,15 @@ add=function(i)
 
 		end
 
+		local rx=up.axis("rx") or 0
+
 --		if up.button("up")    then if vy>0 then vy=0 end vy=vy-s end
 --		if up.button("down")  then if vy<0 then vy=0 end vy=vy+s end
-		if up.button("left")  then if vx>0 then vx=0 end vx=vx-s end
-		if up.button("right") then if vx<0 then vx=0 end vx=vx+s end
+		if up.button("left")  or rx<-8000 then if vx>0 then vx=0 end vx=vx-s end
+		if up.button("right") or rx> 8000 then if vx<0 then vx=0 end vx=vx+s end
 		
 		if player.mouse then
-			local mx=up.axis("mx")
+			local mx=up.axis("vx") or 0
 			if     mx < px then if vx>0 then vx=0 end vx=vx-s
 			elseif mx > px then if vx<0 then vx=0 end vx=vx+s
 			end
@@ -536,28 +538,83 @@ sound=function()
 
 	local sfx=system.components.sfx
 
+local vibcode=[[
+-- vibrato
+DEFAULTS={
+	NAME    = "beep"   ,
+--SWED+ [ "beep" ]
+	NOTE    = 24   ,
+--SWED+ [ 60 -24 120 1 "%.0f" ]
+	ATTACK  = 0.10 ,
+--SWED+ [ 0.01 0 2 0.01 "%.2f" ]
+	DECAY   = 0.00  ,
+--SWED+ [ 0.1 0 2 0.01 "%.2f" ]
+	SUSTAIN = 0.0  ,
+--SWED+ [ 0.4 0 10 0.1 "%.1f" ]
+	RELEASE = 0.2  ,
+--SWED+ [ 0.1 0 10 0.1 "%.1f" ]
+	WAVE    = 2    ,
+--SWED+ [ 1 1 6 1 "%.0f" ]
+	DUTY    = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	LDUTY   = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	RDUTY   = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	SLIDE_TIME = 0.2  ,
+--SWED+[ 0.4 0 10 0.1 "%.1f" ]
+	SLIDE_NOTE = -13   ,
+--SWED+[ 12 -24 24 0.1 "%.0f" ]
+	VIB_HERTZ = 8    ,
+--SWED+[ 8 1 64 1 "%.0f" ]
+	VIB_NOTE = 2.0    ,
+--SWED+[ 2 -24 24 0.1 "%.1f" ]
+}
+for n,v in pairs(DEFAULTS) do
+	env[n]=env[n] or v
+end
+
+-- tweaks
+
+note = NOTE
+attack_length = ATTACK
+decay_length = DECAY
+sustain_length = SUSTAIN
+release_length = RELEASE
+filter_length = 0
+
+adsr,sustain_off=env_adsr(env)
+
+sin=gene_sin(note_1hz)
+square=gene_square(note_1hz)
+
+wave_base = gene_duty_wave(WAVE,note,DUTY,LDUTY,RDUTY)
+
+note_slide=gene_attack(SLIDE_TIME)
+
+sample_next = function()
+	return (adsr(time) * 0.5 *
+		(
+			wave_base( time , 
+				note
+				+note_slide(time)*SLIDE_NOTE
+				+sin(time*VIB_HERTZ)*VIB_NOTE
+			)
+		)
+	)
+end
+
+]]
 	sfx.render{
 		name="move1",
-		fwav="square",
-		frequency="C1",
-		volume=1.0,
-		duty=0.3,
-		adsr={
-			1.0,
-			0.0,0.0,0.0,0.2
-		},
+		lua=vibcode,
+		NOTE=24,
     }
 
 	sfx.render{
 		name="move2",
-		fwav="square",
-		frequency="G1",
-		volume=1.0,
-		duty=0.2,
-		adsr={
-			1.0,
-			0.0,0.0,0.0,0.2
-		},
+		lua=vibcode,
+		NOTE=32,
     }
 
 end,
@@ -702,25 +759,73 @@ sound=function()
 
 	sfx.render{
 		name="shot",
-		fwav="whitenoise",
-		frequency="C5",
-		volume=1.0,
-		duty=0.5,
-		adsr={
-			1.0,
-			0.0,0.0,0.0,0.5
-		},
-		fm={
-			frequency=16,
-			fwav="square",
-			duty=0.5,
-			ffreq=function(it)
-				local t1=-35*35
-				return function(m,t)
-					return sfx.bitsynth.c5+t*t1
-				end
-			end,
-		},
+		lua=[[
+-- vibrato
+DEFAULTS={
+	NAME    = "shot"   ,
+--SWED+ [ "beep" ]
+	NOTE    = 108   ,
+--SWED+ [ 60 -24 120 1 "%.0f" ]
+	ATTACK  = 0.00 ,
+--SWED+ [ 0.01 0 2 0.01 "%.2f" ]
+	DECAY   = 0.00  ,
+--SWED+ [ 0.1 0 2 0.01 "%.2f" ]
+	SUSTAIN = 0.0  ,
+--SWED+ [ 0.4 0 10 0.1 "%.1f" ]
+	RELEASE = 0.4  ,
+--SWED+ [ 0.1 0 10 0.1 "%.1f" ]
+	WAVE    = 6    ,
+--SWED+ [ 1 1 6 1 "%.0f" ]
+	DUTY    = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	LDUTY   = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	RDUTY   = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	SLIDE_TIME = 0.4  ,
+--SWED+[ 0.4 0 10 0.1 "%.1f" ]
+	SLIDE_NOTE = -24   ,
+--SWED+[ 12 -24 24 0.1 "%.0f" ]
+	VIB_HERTZ = 8    ,
+--SWED+[ 8 1 64 1 "%.0f" ]
+	VIB_NOTE = 0.0    ,
+--SWED+[ 2 -24 24 0.1 "%.1f" ]
+}
+for n,v in pairs(DEFAULTS) do
+	env[n]=env[n] or v
+end
+
+-- tweaks
+
+note = NOTE
+attack_length = ATTACK
+decay_length = DECAY
+sustain_length = SUSTAIN
+release_length = RELEASE
+filter_length = 0
+
+adsr,sustain_off=env_adsr(env)
+
+sin=gene_sin(note_1hz)
+square=gene_square(note_1hz)
+
+wave_base = gene_duty_wave(WAVE,note,DUTY,LDUTY,RDUTY)
+
+note_slide=gene_attack(SLIDE_TIME)
+
+sample_next = function()
+	return (adsr(time) * 0.5 *
+		(
+			wave_base( time , 
+				note
+				+note_slide(time)*SLIDE_NOTE
+				+sin(time*VIB_HERTZ)*VIB_NOTE
+			)
+		)
+	)
+end
+
+]],
     }
 
 end,
@@ -825,31 +930,74 @@ sound=function()
 
 	sfx.render{
 		name="explode",
-		fwav="square",
-		frequency="C5",
-		volume=1.0,
-		duty=0.5,
-		adsr={
-			1.0,
-			0.0,0.0,0.0,0.6
-		},
-		fm={
-			frequency=5*5,
-			fwav="triangle",
-			duty=0.5,
-			ffreq=function(it)
-				local f1=sfx.bitsynth.C5
-				local f2=sfx.bitsynth.E5
-				local f3=sfx.bitsynth.G5
-				local t1=-50*50
-				local f=function(m,t)
-					local t2=t*t1
-					if m<0 then return f2+((f1-f2)*-m)+t2 end
-					return f2+((f3-f2)*m)+t2
-				end
-				return f
-			end,
-		},
+		lua=[[
+-- vibrato
+DEFAULTS={
+	NAME    = "shot"   ,
+--SWED+ [ "beep" ]
+	NOTE    = 70   ,
+--SWED+ [ 60 -24 120 1 "%.0f" ]
+	ATTACK  = 0.00 ,
+--SWED+ [ 0.01 0 2 0.01 "%.2f" ]
+	DECAY   = 0.00  ,
+--SWED+ [ 0.1 0 2 0.01 "%.2f" ]
+	SUSTAIN = 0.0  ,
+--SWED+ [ 0.4 0 10 0.1 "%.1f" ]
+	RELEASE = 0.5  ,
+--SWED+ [ 0.1 0 10 0.1 "%.1f" ]
+	WAVE    = 6    ,
+--SWED+ [ 1 1 6 1 "%.0f" ]
+	DUTY    = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	LDUTY   = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	RDUTY   = 0.5  ,
+--SWED+ [ 0.5 0 1 0.1 "%.1f" ]
+	SLIDE_TIME = 0.5  ,
+--SWED+[ 0.4 0 10 0.1 "%.1f" ]
+	SLIDE_NOTE = 0   ,
+--SWED+[ 12 -60 60 0.1 "%.0f" ]
+	VIB_HERTZ = 1    ,
+--SWED+[ 8 1 64 1 "%.0f" ]
+	VIB_NOTE = 0.0    ,
+--SWED+[ 2 0 60 0.1 "%.1f" ]
+}
+for n,v in pairs(DEFAULTS) do
+	env[n]=env[n] or v
+end
+
+-- tweaks
+
+note = NOTE
+attack_length = ATTACK
+decay_length = DECAY
+sustain_length = SUSTAIN
+release_length = RELEASE
+filter_length = 0
+
+adsr,sustain_off=env_adsr(env)
+
+sin=gene_sin(note_1hz)
+square=gene_square(note_1hz)
+
+wave_base = gene_duty_wave(WAVE,note,DUTY,LDUTY,RDUTY)
+
+note_slide=gene_attack(SLIDE_TIME)
+
+sample_next = function()
+	return (adsr(time) *
+		(
+			wave_base( time , 
+				note
+				+note_slide(time)*SLIDE_NOTE
+				+sin(time*VIB_HERTZ)*VIB_NOTE
+			)
+		)
+	)
+end
+
+]],
+
     }
 
 end,
