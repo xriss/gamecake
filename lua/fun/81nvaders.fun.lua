@@ -1153,6 +1153,30 @@ add=function()
 	score.draw=function()
 
 		local ctext=system.components.text
+		
+		local print_wank=function()
+		
+			local ts={
+				"When I was 8 years old I tried to make space invaders in basic on the ZX81",
+				"I immediately ran out of memory.",
+				"This is not that game.",
+				"But it does share with it my first ever pixel art.",
+				"It had so few pixels that I could just remembered them, for decades.",
+				"Probably helped that I used Lego for prototyping.",
+				"",
+				"Use A D to move and SPACE to shoot. No enemy bullets to dodge.",
+				"Provides the classic experience of that last hard to hit bugger.",
+				"Focus on managing the horde as they descend.",
+				"Starts easy but a bigger horde is a bigger problem,",
+				"Stop them from reaching the bottom,",
+				"Do not miss for great success,",
+			}
+			
+			for i,t in ipairs(ts) do
+				ctext.text_print(t,(80-#t)/2,11+i,31,0)
+			end
+		
+		end
 
 
 		local s="Score : "..score.number
@@ -1161,15 +1185,19 @@ add=function()
 		if score.start then
 		
 			local s="HighScore : "..score.highest
-			ctext.text_print(s,(80-#s)/2,10,system.ticks%32,0)
+			ctext.text_print(s,(80-#s)/2,4,system.ticks%32,0)
 
 			local s="Press FIRE to start!"
-			ctext.text_print(s,(80-#s)/2,15,system.ticks%32,0)
+			ctext.text_print(s,(80-#s)/2,8,system.ticks%32,0)
+			
+			print_wank()
 
 		elseif score.gameover then
 		
 			local s="!GAME!OVER!"
-			ctext.text_print(s,(80-#s)/2,15,system.ticks%32,0)
+			ctext.text_print(s,(80-#s)/2,8,system.ticks%32,0)
+			
+			print_wank()
 
 		end
 		

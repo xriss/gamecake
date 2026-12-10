@@ -262,7 +262,7 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 					local v=vv.values[data.user]
 					local n=data:value()
 					local sn=string.format(v.fmt,n)
-					if v.string~=sn then -- change?
+					if v.string~=sn and v.vs and v.ve then -- change?
 						local oldmark={widget.txt.markget()}
 						widget.txt.mark(cy,v.vs,cy,v.ve+1)
 						widget.txt.undo.replace(sn)
