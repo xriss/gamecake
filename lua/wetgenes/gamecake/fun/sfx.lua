@@ -59,7 +59,7 @@ sample_packet = function()
 
 end
 
-play_sound = function(sound)
+sound = function(sound)
 
 	if sound.monophonic then -- there may be only one
 		for id,it in pairs( sounds ) do

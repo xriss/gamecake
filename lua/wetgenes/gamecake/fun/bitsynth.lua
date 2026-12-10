@@ -321,7 +321,7 @@ PRINT("START STREAM")
 			local sound
 			if data.envs then -- new sound
 				sound=bitsynth.sound_init(unpack(data.envs))
-				sound=stream.play_sound(sound)
+				sound=stream.sound(sound)
 			end
 			if sound then
 				result.sound_id=sound.ID
