@@ -163,10 +163,13 @@ bitsynth.sound_render=function(sound)
 	local dat={}
 PRINT("RENDER",sound.total_length)
 	sound.time=0
-	for i=1,math.ceil(length*sound.sample_rate) do
-		-- get next sample ( we control time )
-		dat[i]=sound.sample_next()
-		sound.time=sound.time+sound.sample_time
+	local base=0
+	while base<math.ceil(length*sound.sample_rate) do
+		local ps=sound.sample_packet()
+		for i=1,#ps do
+			dat[base+i]=ps[i]
+		end
+		base=base+sound.packet_size
 	end
 	return dat
 end
