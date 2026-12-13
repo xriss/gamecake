@@ -14,7 +14,8 @@ M.old=require("wetgenes.gamecake.fun.bitsynth_old") -- the bad old ways
 
 bitsynth.sample_rate=48000
 bitsynth.sample_time=1/bitsynth.sample_rate
-bitsynth.packet_size=2048
+bitsynth.packet_size=1024*3
+bitsynth.twelfthrot=2^(1/12)
 
 bitsynth.genes=require("wetgenes.gamecake.fun.bitsynth_genes")
 local genes=bitsynth.genes
@@ -123,6 +124,7 @@ bitsynth.env_init=function(...)
 		end
 	end
 	-- and copy some bitsynth basics 
+	env.twelfthrot   = bitsynth.twelfthrot
 	env.sample_rate  = bitsynth.sample_rate
 	env.sample_time  = bitsynth.sample_time
 	env.packet_size  = bitsynth.packet_size
