@@ -32,25 +32,31 @@ sfx.setup=function()
 		fifo_name="fun_bitsynth",
 		lua=[=[
 
+
 sounds={}
 
 time=0 -- reset time this will be set to a realtime
 sample_packet = function()
 
 	local packet={}
-	for i=1,packet_size do
-		packet[i]=0
+	local ps={}
+
+	-- remove finished sounds and generate new packets
+	for nsound,sound in pairs(sounds) do
+		if ( sound.total_length or 0 ) < sound.time then -- finished with
+			sounds[nsound]=nil
+		else
+			ps[#ps+1]=sound.sample_packet() -- generate packet for each sound
+		end
 	end
 
-	for n,sound in pairs(sounds or {}) do
-		if sound.total_length < sound.time then -- finished with
-			sounds[n]=nil
-		else
-			for i=1,packet_size do
-				packet[i]=packet[i] + sound.sample_next()
-				sound.time=sound.time+sound.sample_time
-			end
+	-- combine all packets
+	for pi=1,packet_size do
+		local a=0
+		for i=1,#ps do
+			a=a+(ps[i][pi]*0.5) -- half each sample and accumulate
 		end
+		packet[pi]=smooth_clip(a) -- smooth clip above 0.5 helps, not sure?
 	end
 
 	time=time+packet_size*sample_time
@@ -61,18 +67,53 @@ end
 
 sound = function(sound)
 
-	if sound.monophonic then -- there may be only one
-		for id,it in pairs( sounds ) do
-			if it.monophonic == sound.monophonic then -- matching
-				sounds[id]=nil -- remove
+	if sound.stream_id then -- change this id
+
+		local active=sounds[sound.stream_id]
+
+		if active then
+
+			if sound.stream=="release" then
+
+				if active.sustain_off then
+					active.sustain_off()
+					sounds[active.stream_id]=nil
+					sounds[active.ID]=active -- move so it can not be found again
+				else -- force stop
+					sounds[sound.stream_id] = nil
+				end
+
+				return active
+
+			elseif sound.stream=="stop" then
+
+				sounds[sound.stream_id] = nil
+
+				return active
+
+			elseif sound.stream=="play" then -- adjust old sound
+			
+				active.note=sound.note
+				
+				return active
+
 			end
+
+		else
+
+			if sound.stream=="play" then -- new sound
+
+				sounds[sound.stream_id]=sound
+				sound.time=0
+				
+				return sound
+
+			end
+
 		end
+
 	end
 	
-	sounds[sound.ID]=sound
-	sound.time=0
-	
-	return sound
 end
 
 ]=],
@@ -137,7 +178,7 @@ sfx.create=function(it,opts)
 			fifo=wire.fifo("bitstream"),
 			data={
 				action="sound",
-				envs={...},
+				envs={...,{stream="play"}},
 			},
 		}):send()
 	end
