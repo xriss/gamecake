@@ -219,7 +219,7 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 	-- vv should be good data
 	if #vv.values>0 and (swed.config.class=="number" or swed.config.class=="string") then
 		if swed.mode=="+" then
-			swed.fakeline=math.ceil(#vv.values/2)*2 -- hide json text and leave space for this many lines
+			swed.fakeline=math.ceil(#vv.values/2)*1 -- hide json text and leave space for this many lines
 		end
 		
 		local sx=8
@@ -312,17 +312,17 @@ wtexteditor.texteditor_refresh_swed=function(widget,swed,y)
 		swed.wgutter = widget.scroll_widget:add{class="fill",hx=gx,   hy=sy*((swed.fakeline or 1)+1),px=0, py=py,fbo=true}
 		swed.wtext   = widget.scroll_widget:add{class="fill",hx=sx*80,hy=sy*(swed.fakeline or 1),px=px,py=py,fbo=true}
 
-		swed.wgutter:add{hx=gx-sx*2,hy=sy*1}
+		local box=swed.wgutter:add{hx=gx-sx*2,hy=sy*1}
 		swed.wgutter:add{class="checkbox",hx=sx*2,hy=sy*1,color=0,text_false="+",text_true="-",data=swed.data.show,text_size=12}
 
 		if swed.mode=="+" and swed.fakeline then
 --			swed.wgutter:add{hx=gx-sx*2,hy=sy*1}
-			swed.wgutter:add{class="button",hx=sx*5,hy=sy/2,color=0,text="Reset",hooks=swed.data.hook_reset,text_size=8}
+			box:add{class="button",hx=sx*5,hy=sy,color=0,text="Reset",hooks=swed.data.hook_reset,text_size=8}
 			for i=1,#vv.values do
 				local v=vv.values[i]
 				if type(v)~="table" then break end
 				if swed.config.class=="number" then
-					swed.wtext:add{class="slide",hx=sx*32,hy=sy*2,color=0,datx=swed.data[i],data="datx"}
+					swed.wtext:add{class="slide",hx=sx*32,hy=sy*1,color=0,datx=swed.data[i],data="datx",text_size=14}
 					swed.wtext:add{hx=sx*8,hy=sy*1}
 				end
 			end

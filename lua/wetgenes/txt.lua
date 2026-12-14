@@ -54,8 +54,9 @@ M.parse_swed=function(a,b)
 								d.fmt  =d.fmt   or tostring(d[5]) or "%.2f"
 								while #d>0 do d[#d]=nil end -- remove array shortcuts
 								
-								d.vs , d.ve = b:find("%-?[%d%.]+",vi)
+								d.vs , d.ve = b:find("[%p%s](%-?[%d%.]+)",vi)
 								if d.vs and d.ve then
+									d.vs=d.vs+1 -- skip punc/white char
 									vi=d.ve+1 -- start next number search here
 									d.string=b:sub(d.vs,d.ve)
 									d.value=tonumber(d.string)
