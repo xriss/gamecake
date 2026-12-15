@@ -234,7 +234,7 @@ M.meta.to_line=function(meta,widget,only)
 		end
 		meta.text=meta.text..meta.name
 
-		meta.line_text=meta.line:add({class="text",text=meta.text})
+		meta.line_text=meta.line:add({class="text",fit="text",text=meta.text})
 
 	end
 

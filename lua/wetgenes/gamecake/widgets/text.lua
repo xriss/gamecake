@@ -15,7 +15,9 @@ function wtext.update(widget)
 	if widget.data then
 		if widget.text~=widget.data.str then
 			widget.text=widget.data.str
---			widget:resize()
+			if widget.fit=="text" then
+				widget:resize()
+			end
 		end
 	end
 
@@ -30,7 +32,10 @@ end
 
 -- auto resize to text contents horizontally
 function wtext.resize(widget)
---	widget.hx,widget.hy=widget:sizeof_text() -- auto set to size of text
+
+	if widget.fit=="text" then
+		widget.hx,widget.hy=widget:sizeof_text() -- auto set to size of text
+	end
 	widget.meta.resize(widget) -- maybe changed here
 end
 

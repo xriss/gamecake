@@ -43,7 +43,7 @@ wtree.item_to_line=function(widget,item)
 		}
 
 		item.line=widget:create(opts)
-		item.line_text=item.line:add({class="text",text=item.text})
+		item.line_text=item.line:add({class="text",fit="text",text=item.text})
 
 		for _,it in ipairs(item) do
 			widget:item_to_line(it)
