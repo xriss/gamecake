@@ -501,17 +501,17 @@ time=0
 
 
 sample_packet = function()
-	bnext=(bnext or 0)+1
-	if bnext>=4 then
-		bnext=0
-		env:bar_next()
-	end
+	env:bar_next()
 	return env:bar_packet()
 end
 
 ]==]
 	local bar=bitsynth.env_init(bar,param)
 	env.active[bar.ID]=bar
+	bar.speed=bar.speed or 1/16 -- time between commands
+	bar.packet_size=math.ceil(bar.sample_rate*bar.speed) -- samples between commands
+	bar.packet={}
+	bar.packet_idx=0
 	return bar
 end
 
@@ -525,8 +525,10 @@ PRINT(env.control_idx,command,num)
 
 	if num then
 		local param={}
-		param.NOTE=60+num
-		local sound=bitsynth.sound_init(env.sound,param)
+		param.NOTE=(env.key or 60)+num
+		local sound=bitsynth.sound_init(env.sound,param,env.param)
+		sound.packet_size=env.packet_size -- adjust to bar size
+
 		env.active[sound.ID]=sound
 		sound.time=0
 	end
@@ -574,13 +576,16 @@ genes.track_packet=function(env)
 	local packet={}
 
 	-- create packet from playing sounds
-	for n,bar in pairs(env.active) do -- track only plays bars
-		local p=bar.sample_packet()
-	end
 	for pi=1,env.packet_size do
 		local a=0
 		for n,bar in pairs(env.active) do -- track only plays bars
-			a=a+bar.packet[pi]
+			local d=bar.packet[bar.packet_idx+1]
+			if not d then
+				bar.sample_packet() -- generate more
+				d=bar.packet[bar.packet_idx+1]
+			end
+			bar.packet_idx=bar.packet_idx+1
+			a=a+d
 		end
 		packet[pi]=a
 	end
@@ -596,7 +601,7 @@ end
 
 -- find sound in a track
 genes.track_find_sound=function(env,name)
-	local sidx=1
+	local sidx=4
 	local pidx=1
 	local sound=env.sound_bank[sidx]
 	local param=sound.params[pidx]
