@@ -495,14 +495,13 @@ genes.bar_start=function(env,bar)
 active={}
 
 packet={}
-packet_idx=0
+packet_index=0
 
 time=0
 
-
-sample_packet = function()
-	env:bar_next_command()
-	return env:bar_packet()
+render = function()
+	env:bar_command()
+	return env:bar_render()
 end
 
 ]==]
@@ -516,7 +515,7 @@ end
 	return bar
 end
 
-genes.bar_next_command=function(env)
+genes.bar_command=function(env)
 
 	local command=env.commands[ env.command_idx ]
 	if not command then return end -- end of control
@@ -525,7 +524,8 @@ genes.bar_next_command=function(env)
 PRINT(env.command_idx,command,num)
 
 	local param={} -- command put values in here to change how sound is played
-	local play
+	for n,v in pairs(env.param) do param[n]=v end -- merge defaults
+
 -- split into numbers with optional letter prefixes
 -- each prefix represents a command and the number is its decimal integer argument
 -- an empty prefix, ie just a number, is the default "play note" command
@@ -535,8 +535,25 @@ PRINT(env.command_idx,command,num)
 		local n=tonumber(d,10)
 		a=a:upper() -- force uppercase
 --RINT("got",a,n)
-		if a=="" and n then -- trigger play later
-			play=n
+		if a=="" and n then -- trigger play ( may trigger multiple notes at once )
+			param.NOTE=(env.key or 60)+n
+			if param.ID then -- start/adjust
+				if not env.active[param.ID] then
+					local sound=bitsynth.sound_init(env.sound,param)
+					sound.time=0
+					sound.packet_size=env.packet_size -- adjust to bar size
+					env.active[sound.ID]=sound
+				else
+					if sound.update then -- if can update params
+						sound.update(param)
+					end
+				end	
+			else
+				local sound=bitsynth.sound_init(env.sound,param)
+				sound.time=0
+				sound.packet_size=env.packet_size -- adjust to bar size
+				env.active[sound.ID]=sound
+			end
 		else -- lookup callbacks to collect params
 			local f=env[a]
 			if type(f)=="function" then
@@ -547,13 +564,6 @@ PRINT(env.command_idx,command,num)
 		end
 	end
 	if play then
-		param.NOTE=(env.key or 60)+play
-		
-		local sound=bitsynth.sound_init(env.sound,param,env.param)
-		sound.packet_size=env.packet_size -- adjust to bar size
-
-		env.active[sound.ID]=sound
-		sound.time=0
 	end
 
 	env.command_idx=env.command_idx+1 -- advance index
@@ -561,17 +571,17 @@ PRINT(env.command_idx,command,num)
 end
 
 -- sounds into bar
-genes.bar_packet=function(env)
+genes.bar_render=function(env)
 
-	local packet={}
-	local ps={}
+	env.packet={}
+	env.packet_index=0
 
 	-- remove finished sounds and generate new packets
 	for nsound,sound in pairs(env.active) do
 		if ( sound.total_length or 0 ) < sound.time then -- finished with
 			env.active[nsound]=nil
 		else
-			sound.packet=sound.sample_packet() -- generate packet for each sound
+			sound.render() -- generate packet for each sound
 		end
 	end
 
@@ -579,39 +589,37 @@ genes.bar_packet=function(env)
 	for pi=1,env.packet_size do
 		local a=0
 		for nsound,sound in pairs(env.active) do
-			local gain=sound.VOLUME or 1
-			a=a+(sound.packet[pi]*gain) -- accumulate
+			a=a+sound.packet[pi] -- accumulate
 		end
-		packet[pi]=a
+		env.packet[pi]=a
 	end
 
 	env.time=env.time+env.packet_size*env.sample_time
 	
-	env.packet=packet
-	env.packet_idx=0
 
-	return packet
+	return env.packet
 
 end
 
 -- bars into track
-genes.track_packet=function(env)
+genes.track_render=function(env)
 
-	local packet={}
+	env.packet={}
+	env.packet_index=0
 
 	-- create packet from playing sounds
 	for pi=1,env.packet_size do
 		local a=0
 		for nbar,bar in pairs(env.active) do -- track only plays bars
-			local d=bar.packet[bar.packet_idx+1]
+			local d=bar.packet[bar.packet_index+1]
 			if not d then
-				bar.sample_packet() -- generate more
-				d=bar.packet[bar.packet_idx+1]
+				bar.render() -- generate more
+				d=bar.packet[bar.packet_index+1]
 			end
-			bar.packet_idx=bar.packet_idx+1
+			bar.packet_index=bar.packet_index+1
 			a=a+d
 		end
-		packet[pi]=a
+		env.packet[pi]=a
 	end
 
 	-- remove finished bars
@@ -625,10 +633,7 @@ genes.track_packet=function(env)
 
 	env.time=env.time+env.packet_size*env.sample_time
 
-	env.packet=packet
-	env.packet_idx=0
-
-	return packet
+	return env.packet
 
 end
 

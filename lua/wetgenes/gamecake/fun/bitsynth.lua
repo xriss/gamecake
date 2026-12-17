@@ -183,7 +183,7 @@ PRINT("RENDER",sound.total_length)
 	sound.time=0
 	local base=0
 	while base<math.ceil(length*sound.sample_rate) do
-		local ps=sound.sample_packet()
+		local ps=sound.render()
 		for i=1,#ps do
 			dat[base+i]=ps[i]
 		end
@@ -334,7 +334,7 @@ PRINT("START TRACK")
 				track=bitsynth.track_init(unpack(data.envs))
 				stream.track(track)
 			end
-			if sound then
+			if track then
 				result.track_id=track.ID
 			end
 
@@ -370,7 +370,7 @@ PRINT("START STREAM")
 		local update_time=wire.time()
 		if stream.time <= update_time then -- send new packet
 
-			local floats=stream.sample_packet()			
+			local floats=stream.render()			
 			local ints=bitsynth.float_to_16bit(floats)
 			local words=fats.table_to_int16s(ints)
 			local memo = wire.memo({

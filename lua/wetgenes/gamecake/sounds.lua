@@ -539,7 +539,7 @@ end
 
 local dbgfp
 
-function str_func.fill(str,b,catchup)
+function str_func.fill(str,b)
 
 	local qq=sounds.queues[str.idx]
 
@@ -550,23 +550,14 @@ function str_func.fill(str,b,catchup)
 		repeat -- pull all memos
 			local memo = fifo:pull()
 			if memo and memo.data.action=="stream" then -- got next buffer
-				qq.last_buf=memo.data.buf
 				if b then
-					al.BufferData(b,al.FORMAT_MONO16,qq.last_buf,#qq.last_buf,48000 )
+					al.BufferData(b,al.FORMAT_MONO16,memo.data.buf,#memo.data.buf,48000 )
 					return true
 				else
-					PRINT("buffer discard")
+--RINT("buffer discard")
 				end
 			end
 		until not memo
-
-		if catchup and b then
-			if qq.last_buf then
-				al.BufferData(b,al.FORMAT_MONO16,qq.last_buf,#qq.last_buf,48000 )
-				return true
-			end
-		end
-
 		
 		return
 
@@ -688,7 +679,7 @@ local qq=sounds.queues[str.idx]
 			table.insert(str.empty,b)
 		end
 	end
-	
+
 	if processed>0 and #str.full==0 then -- we have removed all buffers
 --		print("refresh source")		-- this fixes the a mojoal bug if we try and stream different format buffers in one source
 		al.DeleteSource(str.source)
@@ -697,19 +688,15 @@ local qq=sounds.queues[str.idx]
 
 	while str.empty[1] do -- fill the empty queue
 		local b=str.empty[1]
-		if str:fill(b, str.empty[2] and true) then
---al.CheckError()
+		if str:fill(b) then
 			al.SourceQueueBuffer(str.source,b)
---print("queue ",str.source,b)
---al.CheckError()
---al.CheckError()
 			table.remove(str.empty,1)
 			table.insert(str.full,b)
 		else
 			break
 		end
 	end
-	if #str.empty>0 then -- if we are full keep time real by purging extras
+	if #str.empty==0 or str.full==0 then -- if we are full keep time real by purging extras
 		while str:fill(nil,nil) do end -- purge extra packets
 	end
 
@@ -723,7 +710,7 @@ local qq=sounds.queues[str.idx]
 	end
 	if astate == al.PLAYING then
 		if not str.full[1] then 
---			PRINT("BUFFER MISS",os.time())
+--RINT("BUFFER MISS",os.time())
 		end
 	end
 
