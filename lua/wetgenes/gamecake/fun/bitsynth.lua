@@ -10,11 +10,16 @@ local wpack=require("wetgenes.pack")
 --module
 local M={ modname=(...) } ; package.loaded[M.modname]=M
 local bitsynth=M
-M.old=require("wetgenes.gamecake.fun.bitsynth_old") -- the bad old ways
+M.old=require("wetgenes.gamecake.fun.bitsynth_old") -- the "bad" old ways
 
 bitsynth.sample_rate=48000
 bitsynth.sample_time=1/bitsynth.sample_rate
-bitsynth.packet_size=1024*3
+
+bitsynth.packet_size=1024*3 -- number of sample to generate at once (48000/1024 is 21.3333ms)
+-- this defaults to about 16fps or 64ms since that is the speed we try and run net code
+-- sadly this pushes the latency a little bit high for audio (might need to adjust)
+
+-- frequency ratio to next midi note, this to the power of 12 is 2
 bitsynth.twelf=2^(1/12)
 
 bitsynth.genes=require("wetgenes.gamecake.fun.bitsynth_genes")
@@ -49,6 +54,7 @@ bitsynth.freq_to_note=function(f,standard)
 	return 69+( 12 * ( math.log(f/(standard or 440)) / log_of_2 ) )
 end
 
+-- midi note that has a frequency of 1 ()
 bitsynth.note_1hz=bitsynth.freq_to_note(1)
 
 -- convert a string, eg "C4" into a note
@@ -112,6 +118,8 @@ bitsynth.env_init=function(...)
 	-- a clean new env, copied from input
 	local env={}
 	for _,it in pairs{...} do dupe(it,env) end -- right replaces left
+
+	env.envs={...} -- can reinit / dupe etc using this list
 	env.env=env -- self access from out of scope functions
 	
 	-- asign an ID
@@ -132,11 +140,19 @@ bitsynth.env_init=function(...)
 	env.note_to_freq = bitsynth.note_to_freq
 	env.freq_to_note = bitsynth.freq_to_note
 
+	-- expose init functions that can operate on unpack(envs)
+	env.sound_init  = bitsynth.sound_init
+	env.track_init  = bitsynth.track_init
+	env.stream_init = bitsynth.stream_init
+	
+	-- debug
+	env.PRINT  = PRINT
+	env.DUMP   = DUMP
+
 	-- current time in seconds, will be set by controlling code
 	env.time = 0
 
 	-- env.lua is a string to init code with inside env
-	-- when called this must reset the sound so the env can be reused
 	-- arguments may be passed in via uppercase vars in the env
 	if env.lua then
 		-- code is mildly sandboxed, may crash if it wants too
@@ -181,11 +197,10 @@ bitsynth.stream_init=function(...)
 	return stream
 end
 
-bitsynth.tracker_init=function(...)
+bitsynth.track_init=function(...)
+	local track=bitsynth.env_init(...) -- dupe and basic init
 
-	local tracker=bitsynth.env_init(...) -- dupe and basic init
-
-	return tracker
+	return track
 end
 
 
@@ -309,7 +324,17 @@ bitsynth.stream_code=function()
 	local consume=function(data)
 		local result={}
 		
-		if     data.action=="tracker" then -- control tracker
+		if     data.action=="track" then -- control track
+
+			local track
+			if data.envs then -- new track
+PRINT("START TRACK")
+				track=bitsynth.track_init(unpack(data.envs))
+				stream.track(track)
+			end
+			if sound then
+				result.track_id=track.ID
+			end
 
 		elseif data.action=="stream"  then -- control stream
 

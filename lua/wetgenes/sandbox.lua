@@ -260,8 +260,8 @@ sandbox.save_lson = function(o,opts)
 		
 			if o:find("\n") then -- long string
 				for i=0,100 do
-					local bopen="["..string.rep("-",i).."[\n"
-					local bclose="]"..string.rep("-",i).."]"
+					local bopen="["..string.rep("=",i).."[\n"
+					local bclose="]"..string.rep("=",i).."]"
 					if not o:find(bclose) then -- safe to use this
 						return fout(bopen,o,bclose)
 					end

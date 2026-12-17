@@ -483,3 +483,151 @@ genes.gene_wave=function(n,...)
 	end
 	return (genes["gene_"..n])(...)
 end
+
+
+
+-- tracker helpers
+
+genes.bar_start=function(env,bar)
+	local param={}
+	param.lua=[==[
+
+active={}
+
+packet={}
+packet_idx=0
+
+time=0
+
+
+sample_packet = function()
+	bnext=(bnext or 0)+1
+	if bnext>=4 then
+		bnext=0
+		env:bar_next()
+	end
+	return env:bar_packet()
+end
+
+]==]
+	local bar=bitsynth.env_init(bar,param)
+	env.active[bar.ID]=bar
+	return bar
+end
+
+genes.bar_next=function(env)
+
+	local command=env.controls[ env.control_idx ]
+	if not command then return end -- end of control
+
+	local num=tonumber(command)
+PRINT(env.control_idx,command,num)
+
+	if num then
+		local param={}
+		param.NOTE=60+num
+		local sound=bitsynth.sound_init(env.sound,param)
+		env.active[sound.ID]=sound
+		sound.time=0
+	end
+
+	env.control_idx=env.control_idx+1 -- advance index
+	return command
+end
+
+-- sounds into bar
+genes.bar_packet=function(env)
+
+	local packet={}
+	local ps={}
+
+	-- remove finished sounds and generate new packets
+	for nsound,sound in pairs(env.active) do
+		if ( sound.total_length or 0 ) < sound.time then -- finished with
+			env.active[nsound]=nil
+		else
+			ps[#ps+1]=sound.sample_packet() -- generate packet for each sound
+		end
+	end
+
+	-- combine all packets
+	for pi=1,env.packet_size do
+		local a=0
+		for i=1,#ps do
+			a=a+ps[i][pi] -- accumulate
+		end
+		packet[pi]=a
+	end
+
+	env.time=env.time+env.packet_size*env.sample_time
+	
+	env.packet=packet
+	env.packet_idx=0
+
+	return packet
+
+end
+
+-- bars into track
+genes.track_packet=function(env)
+
+	local packet={}
+
+	-- create packet from playing sounds
+	for n,bar in pairs(env.active) do -- track only plays bars
+		local p=bar.sample_packet()
+	end
+	for pi=1,env.packet_size do
+		local a=0
+		for n,bar in pairs(env.active) do -- track only plays bars
+			a=a+bar.packet[pi]
+		end
+		packet[pi]=a
+	end
+
+	env.time=env.time+env.packet_size*env.sample_time
+
+	env.packet=packet
+	env.packet_idx=0
+
+	return packet
+
+end
+
+-- find sound in a track
+genes.track_find_sound=function(env,name)
+	local sidx=1
+	local pidx=1
+	local sound=env.sound_bank[sidx]
+	local param=sound.params[pidx]
+	local it={}
+	for n,v in pairs(sound) do
+		it[n]=it[n] or v
+	end
+	for n,v in pairs(param) do
+		it[n]=it[n] or v
+	end
+	it.params=nil -- skip params
+	return it
+end
+
+-- init bars in a track
+genes.track_bars_init=function(env,bars)
+	do -- inherit bar options from all lower bars
+		local def={}
+		for i,bar in ipairs(bars) do
+			for n,v in pairs(bar) do def[n]=v end -- replace
+			for n,v in pairs(def) do bar[n]=v end -- merge
+		end
+	end
+	for i,bar in ipairs(bars) do -- lookup sounds in sound_bank by name
+		bar.sound=env:track_find_sound(bar.sound) -- used to init a sound
+		bar.control_idx=1
+		bar.controls={}
+		if type(bar[1])=="string" then -- convert text pattern into controls array of nonwhite strings
+			for w in bar[1]:gmatch("%S+") do bar.controls[#bar.controls+1]=w end
+		end
+	end
+	
+	return bars
+end
