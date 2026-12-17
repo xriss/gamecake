@@ -501,7 +501,7 @@ time=0
 
 
 sample_packet = function()
-	env:bar_next()
+	env:bar_next_command()
 	return env:bar_packet()
 end
 
@@ -512,20 +512,43 @@ end
 	bar.packet_size=math.ceil(bar.sample_rate*bar.speed) -- samples between commands
 	bar.packet={}
 	bar.packet_idx=0
+	bar.total_length=((bar.packet_size*#bar.commands)*env.sample_time)
 	return bar
 end
 
-genes.bar_next=function(env)
+genes.bar_next_command=function(env)
 
-	local command=env.controls[ env.control_idx ]
+	local command=env.commands[ env.command_idx ]
 	if not command then return end -- end of control
 
 	local num=tonumber(command)
-PRINT(env.control_idx,command,num)
+PRINT(env.command_idx,command,num)
 
-	if num then
-		local param={}
-		param.NOTE=(env.key or 60)+num
+	local param={} -- command put values in here to change how sound is played
+	local play
+-- split into numbers with optional letter prefixes
+-- each prefix represents a command and the number is its decimal integer argument
+-- an empty prefix, ie just a number, is the default "play note" command
+-- punctuation can be used for nops, commands are handled left to right
+-- so multiple args can be remembered from previous commands 
+	for a,d in command:gmatch("([%a]*)(%-?[%d]+)") do
+		local n=tonumber(d,10)
+		a=a:upper() -- force uppercase
+--RINT("got",a,n)
+		if a=="" and n then -- trigger play later
+			play=n
+		else -- lookup callbacks to collect params
+			local f=env[a]
+			if type(f)=="function" then
+--RINT("func",a,n)
+				local ok,err = pcall( f , param , n ) -- call function to set param values using n
+				if not ok then PRINT(err) end
+			end
+		end
+	end
+	if play then
+		param.NOTE=(env.key or 60)+play
+		
 		local sound=bitsynth.sound_init(env.sound,param,env.param)
 		sound.packet_size=env.packet_size -- adjust to bar size
 
@@ -533,7 +556,7 @@ PRINT(env.control_idx,command,num)
 		sound.time=0
 	end
 
-	env.control_idx=env.control_idx+1 -- advance index
+	env.command_idx=env.command_idx+1 -- advance index
 	return command
 end
 
@@ -548,15 +571,16 @@ genes.bar_packet=function(env)
 		if ( sound.total_length or 0 ) < sound.time then -- finished with
 			env.active[nsound]=nil
 		else
-			ps[#ps+1]=sound.sample_packet() -- generate packet for each sound
+			sound.packet=sound.sample_packet() -- generate packet for each sound
 		end
 	end
 
 	-- combine all packets
 	for pi=1,env.packet_size do
 		local a=0
-		for i=1,#ps do
-			a=a+ps[i][pi] -- accumulate
+		for nsound,sound in pairs(env.active) do
+			local gain=sound.VOLUME or 1
+			a=a+(sound.packet[pi]*gain) -- accumulate
 		end
 		packet[pi]=a
 	end
@@ -578,7 +602,7 @@ genes.track_packet=function(env)
 	-- create packet from playing sounds
 	for pi=1,env.packet_size do
 		local a=0
-		for n,bar in pairs(env.active) do -- track only plays bars
+		for nbar,bar in pairs(env.active) do -- track only plays bars
 			local d=bar.packet[bar.packet_idx+1]
 			if not d then
 				bar.sample_packet() -- generate more
@@ -588,6 +612,15 @@ genes.track_packet=function(env)
 			a=a+d
 		end
 		packet[pi]=a
+	end
+
+	-- remove finished bars
+	for nbar,bar in pairs(env.active) do
+		if ( bar.total_length or 0 ) < bar.time then -- finished bar
+			if #bar.active==0 then -- finished all sounds
+				env.active[nbar]=nil -- remove bar
+			end
+		end
 	end
 
 	env.time=env.time+env.packet_size*env.sample_time
@@ -620,6 +653,29 @@ end
 genes.track_bars_init=function(env,bars)
 	do -- inherit bar options from all lower bars
 		local def={}
+		-- set default control functions
+		local clamp=function(n,mn,mx)
+			if n<mn then n=mn end
+			if n>mx then n=mx end
+			return n
+		end
+		local commands={
+			{"V","VOL","VOLUME",f=function(param,num)
+				num=num or 100
+				param.VOLUME=num/100
+			end},
+			{"S","SUS","SUSTAIN",f=function(param,num)
+				num=num or 100
+				param.SUSTAIN=num/100
+			end},
+		}
+		for _,com in ipairs(commands) do
+			for i,n in ipairs(com) do
+				if not def[n] then
+					def[n]=com.f
+				end
+			end
+		end
 		for i,bar in ipairs(bars) do
 			for n,v in pairs(bar) do def[n]=v end -- replace
 			for n,v in pairs(def) do bar[n]=v end -- merge
@@ -627,10 +683,10 @@ genes.track_bars_init=function(env,bars)
 	end
 	for i,bar in ipairs(bars) do -- lookup sounds in sound_bank by name
 		bar.sound=env:track_find_sound(bar.sound) -- used to init a sound
-		bar.control_idx=1
-		bar.controls={}
-		if type(bar[1])=="string" then -- convert text pattern into controls array of nonwhite strings
-			for w in bar[1]:gmatch("%S+") do bar.controls[#bar.controls+1]=w end
+		bar.command_idx=1
+		bar.commands={}
+		if type(bar[1])=="string" then -- convert text pattern into commands array of nonwhite strings
+			for w in bar[1]:gmatch("%S+") do bar.commands[#bar.commands+1]=w end
 		end
 	end
 	
