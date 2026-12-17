@@ -617,7 +617,7 @@ genes.track_packet=function(env)
 	-- remove finished bars
 	for nbar,bar in pairs(env.active) do
 		if ( bar.total_length or 0 ) < bar.time then -- finished bar
-			if #bar.active==0 then -- finished all sounds
+			if not next(bar.active) then -- finished all sounds
 				env.active[nbar]=nil -- remove bar
 			end
 		end
@@ -634,8 +634,22 @@ end
 
 -- find sound in a track
 genes.track_find_sound=function(env,name)
-	local sidx=4
+	local sidx=1
 	local pidx=1
+
+	local a,b=name:match("(.*)/(.*)")
+	local an=tonumber(a,10)
+	local bn=tonumber(b,10)
+	print(an,"/",bn)
+	if an then
+		sidx=an
+	else -- find by name
+	end
+	if bn then
+		pidx=bn
+	else -- find by name
+	end
+
 	local sound=env.sound_bank[sidx]
 	local param=sound.params[pidx]
 	local it={}

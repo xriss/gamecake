@@ -399,7 +399,8 @@ sounds.start = function()
 --			al.Source(s, al.VELOCITY, 0, 0, 0)
 			al.Source(s, al.LOOPING, al.FALSE)
 
-			str.buffers={al.GenBuffer(),al.GenBuffer(),al.GenBuffer()} -- triple buffer sound renderer
+			str.buffers={} -- multiple buffer sound renderer
+			for i=1,3 do str.buffers[i]=al.GenBuffer() end -- multi buffers
 			str.full={} -- these buffers are full and queued
 			str.empty={} -- these buffers are empty and waiting to be queued
 			for i,v in ipairs(str.buffers) do str.empty[#str.empty+1]=v end
@@ -523,6 +524,7 @@ end
 
 sounds.update = function()
 
+
 	if not oven.focus then return end -- only play streams when focused
 	
 	for f,t in pairs(sounds.lazyload) do
@@ -539,7 +541,7 @@ local dbgfp
 
 function str_func.fill(str,b,catchup)
 
-local qq=sounds.queues[str.idx]
+	local qq=sounds.queues[str.idx]
 
 	if qq.bitsynth then -- name of wire fifo to get data from
 	
@@ -552,6 +554,8 @@ local qq=sounds.queues[str.idx]
 				if b then
 					al.BufferData(b,al.FORMAT_MONO16,qq.last_buf,#qq.last_buf,48000 )
 					return true
+				else
+					PRINT("buffer discard")
 				end
 			end
 		until not memo
@@ -667,7 +671,6 @@ end
 -- default stream update func
 function str_func.update(str)
 local qq=sounds.queues[str.idx]
-
 -- remove finished buffers
 	local processed=al.GetSource(str.source,al.BUFFERS_PROCESSED)
 	for i=1,processed do
@@ -706,14 +709,21 @@ local qq=sounds.queues[str.idx]
 			break
 		end
 	end
-	while str:fill(nil,nil) do end -- purge waiting packets
-	
+	if #str.empty>0 then -- if we are full keep time real by purging extras
+		while str:fill(nil,nil) do end -- purge extra packets
+	end
+
 	if qq.state=="play_queue" and str.full[1] then -- start to play whenever we have a buffer filled
 		local astate=al.GetSource(str.source, al.SOURCE_STATE)
 		if astate ~= al.PLAYING then
 --print("astate",astate)
 			al.SourceStop(str.source)
 			al.SourcePlay(str.source)
+		end
+	end
+	if astate == al.PLAYING then
+		if not str.full[1] then 
+--			PRINT("BUFFER MISS",os.time())
 		end
 	end
 

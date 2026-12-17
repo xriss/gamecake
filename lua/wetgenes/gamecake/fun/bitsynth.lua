@@ -15,8 +15,10 @@ M.old=require("wetgenes.gamecake.fun.bitsynth_old") -- the "bad" old ways
 bitsynth.sample_rate=48000
 bitsynth.sample_time=1/bitsynth.sample_rate
 
-bitsynth.packet_size=1024*3 -- number of sample to generate at once (48000/1024 is 21.3333ms)
--- this defaults to about 16fps or 64ms since that is the speed we try and run net code
+bitsynth.packet_size=1024*1 -- number of sample to generate at once (48000/1024 is 21.3333ms)
+
+-- unsure of default?
+-- maybe about 16fps or 64ms since that is the speed we try and run net code
 -- sadly this pushes the latency a little bit high for audio (might need to adjust)
 
 -- frequency ratio to next midi note, this to the power of 12 is 2
