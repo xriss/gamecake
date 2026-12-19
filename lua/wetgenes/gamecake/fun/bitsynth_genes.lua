@@ -525,6 +525,8 @@ PRINT(env.command_idx,command,num)
 
 	local param={} -- command put values in here to change how sound is played
 	for n,v in pairs(env.param) do param[n]=v end -- merge defaults
+	
+	local notes={} -- trigger these notes after setting all params
 
 -- split into numbers with optional letter prefixes
 -- each prefix represents a command and the number is its decimal integer argument
@@ -536,24 +538,7 @@ PRINT(env.command_idx,command,num)
 		a=a:upper() -- force uppercase
 --RINT("got",a,n)
 		if a=="" and n then -- trigger play ( may trigger multiple notes at once )
-			param.NOTE=(env.key or 60)+n
-			if param.ID then -- start/adjust
-				if not env.active[param.ID] then
-					local sound=bitsynth.sound_init(env.sound,param)
-					sound.time=0
-					sound.packet_size=env.packet_size -- adjust to bar size
-					env.active[sound.ID]=sound
-				else
-					if sound.update then -- if can update params
-						sound.update(param)
-					end
-				end	
-			else
-				local sound=bitsynth.sound_init(env.sound,param)
-				sound.time=0
-				sound.packet_size=env.packet_size -- adjust to bar size
-				env.active[sound.ID]=sound
-			end
+			notes[#notes+1]=n
 		else -- lookup callbacks to collect params
 			local f=env[a]
 			if type(f)=="function" then
@@ -563,7 +548,27 @@ PRINT(env.command_idx,command,num)
 			end
 		end
 	end
-	if play then
+	
+	for i,note in ipairs(notes) do -- possibly multiple notes, eg a chord
+		local oct=math.floor(note/#env.keys)*12 -- go up/down an octave when we run out of keys
+		param.NOTE=env.keys[ (note%#env.keys)+1 ]+oct
+		if param.ID then -- start/adjust by this ID ( breaks chords , they would need to be in instrument )
+			if not env.active[param.ID] then
+				local sound=bitsynth.sound_init(env.sound,param)
+				sound.time=0
+				sound.packet_size=env.packet_size -- adjust to bar size
+				env.active[sound.ID]=sound
+			else
+				if sound.update then -- if can update params
+					sound.update(param)
+				end
+			end	
+		else
+			local sound=bitsynth.sound_init(env.sound,param)
+			sound.time=0
+			sound.packet_size=env.packet_size -- adjust to bar size
+			env.active[sound.ID]=sound
+		end
 	end
 
 	env.command_idx=env.command_idx+1 -- advance index
@@ -672,6 +677,7 @@ end
 genes.track_bars_init=function(env,bars)
 	do -- inherit bar options from all lower bars
 		local def={}
+		def.keys=60
 		-- set default control functions
 		local clamp=function(n,mn,mx)
 			if n<mn then n=mn end
@@ -697,6 +703,12 @@ genes.track_bars_init=function(env,bars)
 		end
 		for i,bar in ipairs(bars) do
 			for n,v in pairs(bar) do def[n]=v end -- replace
+			if type(def.keys)=="number" then --  a single number auto expands into 12 notes
+				local b=def.keys
+				local k={}
+				for i=0,11 do k[#k+1]=b+i end
+				def.keys=k
+			end
 			for n,v in pairs(def) do bar[n]=v end -- merge
 		end
 	end
