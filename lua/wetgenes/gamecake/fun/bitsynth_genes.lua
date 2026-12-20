@@ -83,6 +83,7 @@ genes.gene_filter=function(tlen,fout)
 end
 local gene_filter=genes.gene_filter
 
+
 -- utility and wave/gene functions
 -- gene functions create and return a wave function usually of the requested note
 -- wave functions take (time,note) and return a "wave"
@@ -252,21 +253,84 @@ genes.gene_decay=function(dt)
 end
 local gene_decay=genes.gene_decay
 
+-- create tweens, to manage tween values in this environment
+genes.env_tween=function(env)
+	local tween=tween or {}
+	tween.a={}
+	tween.b={}
+	tween.ramp=gene_attack(0,0) -- get tween mix over time
+
+	-- set a base value for this and remove dest values
+	tween.reset=function(mix)
+		if not mix then mix=tween.ramp(env.time) end -- auto mix from current time
+		for name,value in pairs(tween.b) do
+			env.const( env.get(name,mix) )
+		end
+	end
+	
+	-- start a blend of this length
+	tween.start=function(length)
+		tween.reset( tween.ramp(env.time) ) -- use current global time
+		tween.ramp=gene_attack(length,env.time) -- start blend from now
+	end
+	
+	-- set a value to a constant ( disables any tween )
+	env.const=function(name,value)
+		env[name]=value -- for non twean globals
+		tween.a[name]=value
+		tween.b[name]=nil
+	end
+
+	-- set a destination value
+	env.set=function(name,value)
+		env[name]=value -- for non twean globals
+		if not tween.a[name] then
+			tween.a[name]=value
+		else
+			tween.b[name]=value
+		end
+	end
+
+	-- get a number over time
+	env.get=function(name,mix)
+		if not mix then mix=tween.ramp(env.time) end -- auto mix from current time
+		if mix<=0 then
+			return tween.a[name] or env[name]
+		end
+		if mix>=1 then
+			return tween.b[name] or tween.a[name] or env[name]
+		end
+		local a=tween.a[name] or env[name]
+		local b=tween.b[name]
+		if not b then return a end -- nothing to mix
+		return ( a*(1-mix) ) + ( b*mix )
+	end
+
+	-- update tween values
+	env.update=function(param)
+		if param.TWEEN then -- start new tween
+			tween.start(param.TWEEN)
+		end
+		for n,v in pairs(param) do -- set new tween destinations
+			env.set(n,v)
+		end
+	end
+	
+	return tween
+end
+
+
 -- use env vars to build adsr and provide a sustain_off function
 genes.env_adsr=function(env)
-	env.total_length=env.sustain_length+env.release_length+env.filter_length
-	local attack=gene_attack( env.attack_length )
-	local decay=gene_decay( env.decay_length )
-	local sustain_length=env.sustain_length
-	local release=gene_release( env.release_length , sustain_length )
+	env.LENGTH=env.get("SUSTAIN")+env.get("RELEASE")
+	local attack=gene_attack( env.get("ATTACK") )
+	local decay=gene_decay( env.get("DECAY") )
+	local release=gene_release( env.get("RELEASE") , env.get("SUSTAIN") )
 	return function(t) return attack(t) * decay(t) * release(t) end ,
 	function(t)
-		env.sustain_length=t or env.time
-		env.total_length=env.sustain_length+env.release_length+env.filter_length
-		if sustain_length~=env.sustain_length then
-			sustain_length=env.sustain_length
-			release=gene_release( env.release_length , sustain_length )
-		end
+		env.const("SUSTAIN",t or env.time)
+		env.LENGTH=env.get("SUSTAIN")+env.get("RELEASE")
+		release=gene_release( env.get("RELEASE") , env.get("SUSTAIN") )
 	end
 end
 local env_adsr=genes.env_adsr
@@ -507,11 +571,13 @@ end
 ]==]
 	local bar=bitsynth.env_init(bar,param)
 	env.active[bar.ID]=bar
-	bar.speed=bar.speed or 1/16 -- time between commands
-	bar.packet_size=math.ceil(bar.sample_rate*bar.speed) -- samples between commands
+	bar.beat=bar.beat or 1/16 -- time in seconds between commands/beats
+	-- we have no half beats etc so this must be inflated
+	-- eg if you need half notes, double the number of beats so a full note becomes two beats etc
+	bar.packet_size=math.ceil(bar.sample_rate*bar.beat) -- samples between commands
 	bar.packet={}
 	bar.packet_idx=0
-	bar.total_length=((bar.packet_size*#bar.commands)*env.sample_time)
+	bar.LENGTH=((bar.packet_size*#bar.commands)*env.sample_time)
 	return bar
 end
 
@@ -543,7 +609,7 @@ PRINT(env.command_idx,command,num)
 			local f=env[a]
 			if type(f)=="function" then
 --RINT("func",a,n)
-				local ok,err = pcall( f , param , n ) -- call function to set param values using n
+				local ok,err = pcall( f , env , param , n ) -- call function to set param values using n
 				if not ok then PRINT(err) end
 			end
 		end
@@ -583,7 +649,7 @@ genes.bar_render=function(env)
 
 	-- remove finished sounds and generate new packets
 	for nsound,sound in pairs(env.active) do
-		if ( sound.total_length or 0 ) < sound.time then -- finished with
+		if ( sound.LENGTH or 0 ) < sound.time then -- finished with
 			env.active[nsound]=nil
 		else
 			sound.render() -- generate packet for each sound
@@ -629,7 +695,7 @@ genes.track_render=function(env)
 
 	-- remove finished bars
 	for nbar,bar in pairs(env.active) do
-		if ( bar.total_length or 0 ) < bar.time then -- finished bar
+		if ( bar.LENGTH or 0 ) < bar.time then -- finished bar
 			if not next(bar.active) then -- finished all sounds
 				env.active[nbar]=nil -- remove bar
 			end
@@ -685,13 +751,21 @@ genes.track_bars_init=function(env,bars)
 			return n
 		end
 		local commands={
-			{"V","VOL","VOLUME",f=function(param,num)
+			-- adjust volume of note
+			{"V","VOL","VOLUME",f=function(bar,param,num)
 				num=num or 100
 				param.VOLUME=num/100
 			end},
-			{"S","SUS","SUSTAIN",f=function(param,num)
-				num=num or 100
-				param.SUSTAIN=num/100
+			-- note duration, sustain time in beats
+			{"D","DUR","DURATION",f=function(bar,param,num)
+				num=num or 1
+				param.SUSTAIN=num*bar.beat
+			end},
+			-- time to tween changes (in 100th of a beat) so we can smoothly slide notes or ramp volume over time
+			-- *all* update changes happen over this time
+			{"T","TWN","TWEEN",f=function(bar,param,num)
+				num=num or 0
+				param.TWEEN=(num*bar.beat)/100
 			end},
 		}
 		for _,com in ipairs(commands) do

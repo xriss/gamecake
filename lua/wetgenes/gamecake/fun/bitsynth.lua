@@ -177,9 +177,9 @@ end
 bitsynth.sound_render=function(sound)
 	-- render to array of numbers with smooth_clip applied
 	-- keep wave under 0.5 to prevent distortion
-	local length=sound.total_length or 0
+	local length=sound.LENGTH or 0
 	local dat={}
-PRINT("RENDER",sound.total_length)
+PRINT("RENDER",sound.LENGTH)
 	sound.time=0
 	local base=0
 	while base<math.ceil(length*sound.sample_rate) do
