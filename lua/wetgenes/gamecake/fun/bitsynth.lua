@@ -124,8 +124,8 @@ bitsynth.env_init=function(...)
 	env.envs={...} -- can reinit / dupe etc using this list
 	env.env=env -- self access from out of scope functions
 	
-	-- asign an ID
-	env.ID=bitsynth.next_id()
+	-- asign an ID or use given
+	env.ID=env.ID or bitsynth.next_id()
 
 	-- auto load base gene functions into env
 	for n,v in pairs(genes) do

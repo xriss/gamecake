@@ -220,7 +220,7 @@ local gene_note_duty=genes.gene_note_duty
 -- st (sustain) is time to stay at 0 before attack
 genes.gene_attack=function(at,st)
 	if not st then st=0 end
-	if at<=0 then return function() return 1 end end
+	if at+st<=0 then return function() return 1 end end
 	return function(t)
 		if t<=st then return 0 end
 		if t<=at+st then return ((t-st)/at) end
@@ -264,31 +264,30 @@ genes.env_tween=function(env)
 	tween.reset=function(mix)
 		if not mix then mix=tween.ramp(env.time) end -- auto mix from current time
 		for name,value in pairs(tween.b) do
-			env.const( env.get(name,mix) )
+			env.const( name , env.get(name,mix) ) -- current value of active tweens
 		end
 	end
 	
 	-- start a blend of this length
 	tween.start=function(length)
 		tween.reset( tween.ramp(env.time) ) -- use current global time
-		tween.ramp=gene_attack(length,env.time) -- start blend from now
+		tween.ramp=gene_attack(length,env.time) -- start new blend from now
 	end
 	
 	-- set a value to a constant ( disables any tween )
 	env.const=function(name,value)
-		env[name]=value -- for non twean globals
+		env[name]=value -- get is optional
 		tween.a[name]=value
 		tween.b[name]=nil
 	end
 
 	-- set a destination value
 	env.set=function(name,value)
-		env[name]=value -- for non twean globals
 		if not tween.a[name] then
-			tween.a[name]=value
-		else
-			tween.b[name]=value
+			tween.a[name]=env.get(name)
 		end
+		env[name]=value -- get is optional
+		tween.b[name]=value
 	end
 
 	-- get a number over time
@@ -303,6 +302,7 @@ genes.env_tween=function(env)
 		local a=tween.a[name] or env[name]
 		local b=tween.b[name]
 		if not b then return a end -- nothing to mix
+		if type(b)~="number" then return b end -- can only tween numbers
 		return ( a*(1-mix) ) + ( b*mix )
 	end
 
@@ -615,25 +615,35 @@ PRINT(env.command_idx,command,num)
 		end
 	end
 	
-	for i,note in ipairs(notes) do -- possibly multiple notes, eg a chord
-		local oct=math.floor(note/#env.keys)*12 -- go up/down an octave when we run out of keys
-		param.NOTE=env.keys[ (note%#env.keys)+1 ]+oct
-		if param.ID then -- start/adjust by this ID ( breaks chords , they would need to be in instrument )
-			if not env.active[param.ID] then
+	if notes[1] then
+		for i,note in ipairs(notes) do -- possibly multiple notes, eg a chord
+			local oct=math.floor(note/#env.keys)*12 -- go up/down an octave when we run out of keys
+			param.NOTE=env.keys[ (note%#env.keys)+1 ]+oct
+			if param.ID then -- start/adjust by this ID ( breaks chords , they would need to be in instrument )
+				local sound=env.active[param.ID]
+				if sound then
+					if sound.update then -- if can update params
+						sound.update(param)
+					end
+				else
+					local sound=bitsynth.sound_init(env.sound,param)
+					sound.time=0
+					sound.packet_size=env.packet_size -- adjust to bar size
+					env.active[sound.ID]=sound
+				end
+			else
 				local sound=bitsynth.sound_init(env.sound,param)
 				sound.time=0
 				sound.packet_size=env.packet_size -- adjust to bar size
 				env.active[sound.ID]=sound
-			else
-				if sound.update then -- if can update params
-					sound.update(param)
-				end
-			end	
-		else
-			local sound=bitsynth.sound_init(env.sound,param)
-			sound.time=0
-			sound.packet_size=env.packet_size -- adjust to bar size
-			env.active[sound.ID]=sound
+			end
+		end
+	else
+		if param.ID and env.active[param.ID] then -- update only
+			local sound=env.active[param.ID]
+			if sound.update then -- if can update params
+				sound.update(param)
+			end
 		end
 	end
 
