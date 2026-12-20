@@ -777,6 +777,19 @@ genes.track_bars_init=function(env,bars)
 				num=num or 0
 				param.TWEEN=(num*bar.beat)/100
 			end},
+			-- vibrato wave speed (note) and pitch (note)
+			{    "VBW","VIB_WAVE",f=function(bar,param,num)
+				num=num or 1
+				param.VIB_WAVE=num
+			end},
+			{"V","VBS","VIB_SPEED",f=function(bar,param,num)
+				num=num or 0
+				param.VIB_SPEED=num
+			end},
+			{    "VBP","VIB_PITCH",f=function(bar,param,num)
+				num=num or 1
+				param.VIB_PITCH=num
+			end},
 		}
 		for _,com in ipairs(commands) do
 			for i,n in ipairs(com) do
