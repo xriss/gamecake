@@ -753,53 +753,61 @@ end
 genes.track_bars_init=function(env,bars)
 	do -- inherit bar options from all lower bars
 		local def={}
-		def.keys=60
-		-- set default control functions
-		local clamp=function(n,mn,mx)
-			if n<mn then n=mn end
-			if n>mx then n=mx end
-			return n
-		end
-		local commands={
-			-- adjust volume of note
-			{"V","VOL","VOLUME",f=function(bar,param,num)
-				num=num or 100
-				param.VOLUME=num/100
-			end},
-			-- note duration, sustain time in beats
-			{"D","DUR","DURATION",f=function(bar,param,num)
-				num=num or 1
-				param.SUSTAIN=num*bar.beat
-			end},
-			-- time to tween changes (in 100th of a beat) so we can smoothly slide notes or ramp volume over time
-			-- *all* update changes happen over this time
-			{"T","TWN","TWEEN",f=function(bar,param,num)
-				num=num or 0
-				param.TWEEN=(num*bar.beat)/100
-			end},
-			-- vibrato wave speed (note) and pitch (note)
-			{    "VBW","VIB_WAVE",f=function(bar,param,num)
-				num=num or 1
-				param.VIB_WAVE=num
-			end},
-			{"V","VBS","VIB_SPEED",f=function(bar,param,num)
-				num=num or 0
-				param.VIB_SPEED=num
-			end},
-			{    "VBP","VIB_PITCH",f=function(bar,param,num)
-				num=num or 1
-				param.VIB_PITCH=num
-			end},
-		}
-		for _,com in ipairs(commands) do
-			for i,n in ipairs(com) do
-				if not def[n] then
-					def[n]=com.f
+		local reset=function()
+			def.keys=60
+			-- set default control functions
+			local clamp=function(n,mn,mx)
+				if n<mn then n=mn end
+				if n>mx then n=mx end
+				return n
+			end
+			local commands={
+				-- adjust volume of note
+				{"V","VOL","VOLUME",f=function(bar,param,num)
+					num=num or 100
+					param.VOLUME=num/100
+				end},
+				-- note duration, sustain time in beats
+				{"D","DUR","DURATION",f=function(bar,param,num)
+					num=num or 1
+					param.SUSTAIN=num*bar.beat
+				end},
+				-- time to tween changes (in 100th of a beat) so we can
+				-- smoothly slide notes or ramp volume over time
+				-- *all* update changes happen over this time, pitch volume etc
+				{"T","TWN","TWEEN",f=function(bar,param,num)
+					num=num or 0
+					param.TWEEN=(num*bar.beat)/100
+				end},
+				-- vibrato wave, 1=sin etc, CONSTANT
+				{" ","VBW","VIB_WAVE",f=function(bar,param,num)
+					num=num or 1
+					param.VIB_WAVE=num
+				end},
+				-- vibrato speed, midi note so 0 is about 8hz
+				{"S","VBS","VIB_SPEED",f=function(bar,param,num)
+					num=num or 0
+					param.VIB_SPEED=num
+				end},
+				-- vibrato pitch, note so 1 is up and down one note, 12 is an octave
+				{"P","VBP","VIB_PITCH",f=function(bar,param,num)
+					num=num or 1
+					param.VIB_PITCH=num
+				end},
+			}
+			for _,com in ipairs(commands) do
+				for i,n in ipairs(com) do
+					if not def[n] then
+						def[n]=com.f
+					end
 				end
 			end
 		end
+		reset()
 		for i,bar in ipairs(bars) do
+			if bar.RESET then reset() end
 			for n,v in pairs(bar) do def[n]=v end -- replace
+			def.RESET=nil -- remove any reset
 			if type(def.keys)=="number" then --  a single number auto expands into 12 notes
 				local b=def.keys
 				local k={}

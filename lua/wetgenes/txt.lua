@@ -38,7 +38,7 @@ M.parse_swed=function(a,b)
 			if type(ret.values)=="table" then
 				if type(ret.values[1])~="table" then ret.values={ret.values} end -- wrap single value
 				ret.class=ret.class or "number" -- set default class to number 
-				ret.name=b:match("^%s*(%w+)%s*%=") -- the string before = on the next line
+				ret.name=b:match("^%s*([%w_]+)%s*%=") -- the string before = on the next line
 				local vi=1 -- next value search starts here
 				if type(ret.values=="table") then
 					for i,d in ipairs(ret.values) do
