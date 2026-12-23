@@ -600,7 +600,7 @@ end
 	env.active[bar.ID]=bar
 	bar.beat=bar.beat or 1/16 -- time in seconds between commands/beats
 	-- we have no half beats etc so this must be inflated
-	-- eg if you need half notes, double the number of beats so a full note becomes two beats etc
+	-- eg if you need half notes, double the number of "beats" so a full note becomes two "beats" etc
 	bar.packet_size=math.ceil(bar.sample_rate*bar.beat) -- samples between commands
 	bar.packet={}
 	bar.packet_idx=0

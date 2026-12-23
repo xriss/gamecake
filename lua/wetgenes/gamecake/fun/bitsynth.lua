@@ -341,7 +341,7 @@ PRINT("START TRACK")
 				track = stream.track( bitsynth.combine( unpack(data.envs) ) )
 			end
 			if track then
-				result.track_id=track.ID
+				result.ID=track.ID
 			end
 
 		elseif data.action=="stream"  then -- control stream
@@ -350,6 +350,7 @@ PRINT("START TRACK")
 PRINT("START STREAM")
 				stream=bitsynth.stream_init(unpack(data.envs))
 				stream.time=wire.time()
+				result.ID=stream.ID
 			end
 
 		elseif data.action=="sound"   then -- control sounds
@@ -360,7 +361,7 @@ PRINT("START STREAM")
 				sound=stream.sound( bitsynth.combine( unpack(data.envs) ) )
 			end
 			if sound then
-				result.sound_id=sound.ID
+				result.ID=sound.ID
 			end
 
 		end
@@ -370,7 +371,7 @@ PRINT("START STREAM")
 	
 	-- advance the current stream and send data if it is time
 	local update_stream=function()
-		if not stream then return result end
+		if not stream then return end
 
 		local update_time=wire.time()
 		if stream.time <= update_time then -- send new packet

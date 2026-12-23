@@ -425,8 +425,10 @@ sandbox.load_and_run = function(str,env)
 
 	local f=assert(loadstring(str))
 	setfenv(f,env)
+	f()
 
-	assert(pcall(f))
+--	assert(pcall(f))
+
 	
 	return env
 end
