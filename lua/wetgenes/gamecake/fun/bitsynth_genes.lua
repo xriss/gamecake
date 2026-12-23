@@ -618,7 +618,19 @@ PRINT(env.command_idx,command,num)
 	if notes[1] then
 		for i,note in ipairs(notes) do -- possibly multiple notes, eg a chord
 			local oct=math.floor(note/#env.keys)*12 -- go up/down an octave when we run out of keys
-			param.NOTE=env.keys[ (note%#env.keys)+1 ]+oct
+			local sound_idx=1
+			param.NOTE=env.keys[ (note%#env.keys)+1 ]+oct -- adjust note using keys
+			for i,ks in ipairs(env.keysplit or {}) do  -- split keyboard at these notes ( must be high to low )
+				if (not ks[1]) or (ks[1]<=param.NOTE) then -- apply to notes of this value and above
+					if ks[2] then
+						param.NOTE=param.NOTE+ks[2] -- adjust note
+					else
+						param.NOTE=nil -- default note
+					end
+					sound_idx=ks[3] or 1 -- use this sound for this note
+					break
+				end
+			end
 			if param.ID then -- start/adjust by this ID ( breaks chords , they would need to be in instrument )
 				local sound=env.active[param.ID]
 				if sound then
@@ -626,13 +638,13 @@ PRINT(env.command_idx,command,num)
 						sound.update(param)
 					end
 				else
-					local sound=bitsynth.sound_init(env.sound,param)
+					local sound=bitsynth.sound_init(env.sounds[sound_idx],param)
 					sound.time=0
 					sound.packet_size=env.packet_size -- adjust to bar size
 					env.active[sound.ID]=sound
 				end
 			else
-				local sound=bitsynth.sound_init(env.sound,param)
+				local sound=bitsynth.sound_init(env.sounds[sound_idx],param)
 				sound.time=0
 				sound.packet_size=env.packet_size -- adjust to bar size
 				env.active[sound.ID]=sound
@@ -754,6 +766,7 @@ genes.track_bars_init=function(env,bars)
 	do -- inherit bar options from all lower bars
 		local def={}
 		local reset=function()
+			def={}
 			def.keys=60
 			-- set default control functions
 			local clamp=function(n,mn,mx)
@@ -805,9 +818,9 @@ genes.track_bars_init=function(env,bars)
 		end
 		reset()
 		for i,bar in ipairs(bars) do
-			if bar.RESET then reset() end
+			if bar.reset then reset() end
 			for n,v in pairs(bar) do def[n]=v end -- replace
-			def.RESET=nil -- remove any reset
+			def.reset=nil -- remove reset flag
 			if type(def.keys)=="number" then --  a single number auto expands into 12 notes
 				local b=def.keys
 				local k={}
@@ -818,7 +831,9 @@ genes.track_bars_init=function(env,bars)
 		end
 	end
 	for i,bar in ipairs(bars) do -- lookup sounds in sound_bank by name
-		bar.sound=env:track_find_sound(bar.sound) -- used to init a sound
+		for i,v in ipairs(bar.sounds) do
+			bar.sounds[i]=env:track_find_sound(v) -- used to init a sound
+		end
 		bar.command_idx=1
 		bar.commands={}
 		if type(bar[1])=="string" then -- convert text pattern into commands array of nonwhite strings
