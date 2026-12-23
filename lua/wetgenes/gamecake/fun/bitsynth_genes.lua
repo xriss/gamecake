@@ -186,11 +186,12 @@ local gene_dutylr=genes.gene_dutylr
 -- turn time into a ramp that increments at the given note
 -- so 1hz would be unchanged, 2hz twice as fast etc
 -- dynamic changes to the ramp frequency will maintain phase only
-genes.gene_note=function(note)
+genes.ramp_note=function(note)
 	note=note or bitsynth.note_1hz
+	local ramp={}
 	local phase=0
 	local freq=bitsynth.note_to_freq(note)
-	return function(t,n)
+	ramp.set=function(t,n)
 		if n and n~=note then -- new note, lock phase at time t
 			local new_freq=bitsynth.note_to_freq(n)
 			local old_phase=(t*freq+phase)%1 -- current phase
@@ -202,19 +203,16 @@ genes.gene_note=function(note)
 		t=t*freq+phase
 		return t
 	end
-end
-local gene_note=genes.gene_note
-
--- combine note and duty returning a 0-1 phase only
-genes.gene_note_duty=function(note,gd,gp)
-	local ramp=gene_note(note)
-	local duty=gene_duty_phase(gd,gp)
-	return function(t,note,gd,gp)
-		return duty( ramp(t,note) , gd,gp )
+	ramp.reset=function(t) -- keep phase when time is reset to 0
+		phase=(1+t*freq)%1
 	end
+	ramp.get=function(t)
+		t=t*freq+phase
+		return t
+	end
+	return ramp
 end
-local gene_note_duty=genes.gene_note_duty
-
+local ramp_note=genes.ramp_note
 
 -- at (attack)  is time to reach 1
 -- st (sustain) is time to stay at 0 before attack
@@ -245,10 +243,12 @@ local gene_release=genes.gene_release
 
 -- dt is decay time to half amplitude, call with time to get a decay 
 -- 0 or less removes decay
-genes.gene_decay=function(dt)
+genes.gene_decay=function(dt,st)
+	if not st then st=0 end
 	if dt<=0 then return function() return 1 end end
 	return function(t)
-		return 1 / (2^(t/(dt)))
+		if t<=st then return 1 end
+		return 1 / (2^((t-st)/(dt)))
 	end
 end
 local gene_decay=genes.gene_decay
@@ -307,7 +307,7 @@ genes.env_tween=function(env)
 	end
 
 	-- update tween values
-	env.update=function(param)
+	tween.update=function(param)
 		if param.TWEEN then -- start new tween
 			tween.start(param.TWEEN)
 		end
@@ -322,16 +322,20 @@ end
 
 -- use env vars to build adsr and provide a sustain_off function
 genes.env_adsr=function(env)
-	env.LENGTH=env.get("SUSTAIN")+env.get("RELEASE")
+	local adsr={}
+	adsr.LENGTH=env.get("SUSTAIN")+env.get("RELEASE")
 	local attack=gene_attack( env.get("ATTACK") )
 	local decay=gene_decay( env.get("DECAY") )
 	local release=gene_release( env.get("RELEASE") , env.get("SUSTAIN") )
-	return function(t) return attack(t) * decay(t) * release(t) end ,
-	function(t)
+	adsr.get=function(t) return attack(t) * decay(t) * release(t) end
+	adsr.off=function(t)
 		env.const("SUSTAIN",t or env.time)
 		env.LENGTH=env.get("SUSTAIN")+env.get("RELEASE")
 		release=gene_release( env.get("RELEASE") , env.get("SUSTAIN") )
 	end
+	adsr.reset=function(t)
+	end
+	return adsr
 end
 local env_adsr=genes.env_adsr
 
@@ -386,13 +390,16 @@ genes.wave_noise=function(t,steps,seed)
 end
 local wave_noise=genes.wave_noise
 
-genes.gene_noise=function(n,d,p,steps,seed)
-	local note=gene_note(n)
-	local duty=gene_duty(d,p)
-	return function(t,n,d,p)
-		local r=note(t,n)
-		return wave_noise( math.floor(r) + duty( r , d,p) , steps,seed )
+genes.gene_noise=function(n,steps,seed)
+	local ramp=ramp_note(n)
+	local wave={}
+	wave.get=function(t)
+		return wave_noise( ramp.get(t) , steps,seed )
 	end
+	wave.set=function(t,n)
+		return wave_noise( ramp.set(t,n) , steps,seed )
+	end
+	return wave
 end
 
 
@@ -412,12 +419,16 @@ genes.wave_sin=function(t)
 end
 local wave_sin=genes.wave_sin
 
-genes.gene_sin=function(n,d,p)
-	local note=gene_note(n)
-	local duty=gene_duty(d,p)
-	return function(t,n,d,p)
-		return wave_sin( duty( note(t,n) , d,p) )
+genes.gene_sin=function(n)
+	local ramp=ramp_note(n)
+	local wave={}
+	wave.get=function(t)
+		return wave_sin( ramp.get(t) )
 	end
+	wave.set=function(t,n)
+		return wave_sin( ramp.set(t,n) )
+	end
+	return wave
 end
 
 
@@ -442,12 +453,16 @@ genes.wave_triangle=function(t)
 end
 local wave_triangle=genes.wave_triangle
 
-genes.gene_triangle=function(n,d,p)
-	local note=gene_note(n)
-	local duty=gene_duty(d,p)
-	return function(t,n,d,p)
-		return wave_triangle( duty( note(t,n) , d,p) )
+genes.gene_triangle=function(n)
+	local ramp=ramp_note(n)
+	local wave={}
+	wave.get=function(t)
+		return wave_triangle( ramp.get(t) )
 	end
+	wave.set=function(t,n)
+		return wave_triangle( ramp.set(t,n) )
+	end
+	return wave
 end
 
 --[[
@@ -466,12 +481,16 @@ genes.wave_sawtooth=function(t)
 end
 local wave_sawtooth=genes.wave_sawtooth
 
-genes.gene_sawtooth=function(n,d,p)
-	local note=gene_note(n)
-	local duty=gene_duty(d,p)
-	return function(t,n,d,p)
-		return wave_sawtooth( duty( note(t,n) , d,p) )
+genes.gene_sawtooth=function(n)
+	local ramp=ramp_note(n)
+	local wave={}
+	wave.get=function(t)
+		return wave_sawtooth( ramp.get(t) )
 	end
+	wave.set=function(t,n)
+		return wave_sawtooth( ramp.set(t,n) )
+	end
+	return wave
 end
 
 --[[
@@ -490,12 +509,16 @@ genes.wave_toothsaw=function(t)
 end
 local wave_toothsaw=genes.wave_toothsaw
 
-genes.gene_toothsaw=function(n,d,p)
-	local note=gene_note(n)
-	local duty=gene_duty(d,p)
-	return function(t,n,d,p)
-		return wave_toothsaw( duty( note(t,n) , d,p) )
+genes.gene_toothsaw=function(n)
+	local ramp=ramp_note(n)
+	local wave={}
+	wave.get=function(t)
+		return wave_toothsaw( ramp.get(t) )
 	end
+	wave.set=function(t,n)
+		return wave_toothsaw( ramp.set(t,n) )
+	end
+	return wave
 end
 
 --[[
@@ -515,12 +538,16 @@ genes.wave_square=function(t)
 end
 local wave_square=genes.wave_square
 
-genes.gene_square=function(n,d,p)
-	local note=gene_note(n)
-	local duty=gene_duty(d,p)
-	return function(t,n,d,p)
-		return wave_square( duty( note(t,n) , d,p) )
+genes.gene_square=function(n)
+	local ramp=ramp_note(n)
+	local wave={}
+	wave.get=function(t)
+		return wave_square( ramp.get(t) )
 	end
+	wave.set=function(t,n)
+		return wave_square( ramp.set(t,n) )
+	end
+	return wave
 end
 
 -- basic wavenames to number ids
@@ -631,10 +658,13 @@ PRINT(env.command_idx,command,num)
 					break
 				end
 			end
+			if type(param.ID)=="number" then -- add note to number IDs for unique ish IDs
+				param.ID=param.ID+param.NOTE
+			end
 			if param.ID then -- start/adjust by this ID ( breaks chords , they would need to be in instrument )
 				local sound=env.active[param.ID]
 				if sound then
-					if sound.update then -- if can update params
+					if sound.update then -- if we can update params
 						sound.update(param)
 					end
 				else
@@ -642,18 +672,26 @@ PRINT(env.command_idx,command,num)
 					sound.time=0
 					sound.packet_size=env.packet_size -- adjust to bar size
 					env.active[sound.ID]=sound
+					env.SOUND=sound
 				end
 			else
 				local sound=bitsynth.sound_init(env.sounds[sound_idx],param)
 				sound.time=0
 				sound.packet_size=env.packet_size -- adjust to bar size
 				env.active[sound.ID]=sound
+				env.SOUND=sound
 			end
 		end
 	else
 		if param.ID and env.active[param.ID] then -- update only
 			local sound=env.active[param.ID]
 			if sound.update then -- if can update params
+				sound.update(param)
+			end
+		else
+			local sound=env.SOUND
+			if sound and sound.update then -- if can update params
+				env.active[sound.ID]=sound -- re activate
 				sound.update(param)
 			end
 		end

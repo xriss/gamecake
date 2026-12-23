@@ -102,15 +102,22 @@ local dupe; dupe=function(a,b)
 	return b
 end
 bitsynth.dupe=dupe
+bitsynth.combine=function(...)
+	local env={}
+	for _,it in pairs{...} do dupe(it,env) end -- right replaces left
+	return env
+end
 
 
-bitsynth.base_id=0
+bitsynth.base_id=-1
 bitsynth.next_id=function()
 	
-	-- wrap ids, lets pretend it might happen
-	if bitsynth.base_id >= 0xffffffffffff then bitsynth.base_id=0 end
+	-- auto ids are negative, so positive numbers are free to use
 	
-	bitsynth.base_id=bitsynth.base_id+1
+	-- wrap ids, lets pretend it might happen
+	if bitsynth.base_id <= -0x0fffffffffff then bitsynth.base_id=-1 end
+	
+	bitsynth.base_id=bitsynth.base_id-1
 
 	return bitsynth.base_id
 end
@@ -118,10 +125,9 @@ end
 bitsynth.env_init=function(...)
 
 	-- a clean new env, copied from input
-	local env={}
-	for _,it in pairs{...} do dupe(it,env) end -- right replaces left
+	local env=bitsynth.combine(...)
 
-	env.envs={...} -- can reinit / dupe etc using this list
+	env.envs={...} -- can reinit / dupe etc using this merged list
 	env.env=env -- self access from out of scope functions
 	
 	-- asign an ID or use given
@@ -327,12 +333,12 @@ bitsynth.stream_code=function()
 		local result={}
 		
 		if     data.action=="track" then -- control track
+			if not stream then return result end
 
 			local track
 			if data.envs then -- new track
 PRINT("START TRACK")
-				track=bitsynth.track_init(unpack(data.envs))
-				stream.track(track)
+				track = stream.track( bitsynth.combine( unpack(data.envs) ) )
 			end
 			if track then
 				result.track_id=track.ID
@@ -340,20 +346,18 @@ PRINT("START TRACK")
 
 		elseif data.action=="stream"  then -- control stream
 
-			if data.env then
+			if data.envs then
 PRINT("START STREAM")
-				stream=bitsynth.stream_init(data.env)
+				stream=bitsynth.stream_init(unpack(data.envs))
 				stream.time=wire.time()
 			end
 
 		elseif data.action=="sound"   then -- control sounds
-
 			if not stream then return result end
 
 			local sound
 			if data.envs then -- new sound
-				sound=bitsynth.sound_init(unpack(data.envs))
-				sound=stream.sound(sound)
+				sound=stream.sound( bitsynth.combine( unpack(data.envs) ) )
 			end
 			if sound then
 				result.sound_id=sound.ID
@@ -366,7 +370,8 @@ PRINT("START STREAM")
 	
 	-- advance the current stream and send data if it is time
 	local update_stream=function()
-	
+		if not stream then return result end
+
 		local update_time=wire.time()
 		if stream.time <= update_time then -- send new packet
 
@@ -415,9 +420,7 @@ PRINT("START STREAM")
 
 		end
 		
-		if stream then
-			xpcall( update_stream , TRACEBACK )
-		end
+		xpcall( update_stream , TRACEBACK )
 
 	end
 	-- we have gracefully halted so cleanup and return
