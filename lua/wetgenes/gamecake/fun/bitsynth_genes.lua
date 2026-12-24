@@ -26,6 +26,16 @@ genes.smooth_clip=function(n)
 end
 local smooth_clip=genes.smooth_clip
 
+-- a power function that maintains the sign of the input
+-- useful for distorting waves
+genes.spow=function(n,p)
+	if n<0 then
+		return -((-n)^p)
+	else
+		return n^p
+	end
+end
+
 -- mix between a and b by f clamped.
 -- f is a fraction where 0 is a and 1 is b
 genes.mix=function(a,b,f)
@@ -34,6 +44,16 @@ genes.mix=function(a,b,f)
 	return a*(1-f) + b*f
 end
 local mix=genes.mix
+
+-- mix between a and b by f clamped.
+-- f is a wave where -1 is a and +1 is b
+genes.wix=function(a,b,f)
+	f=((f+1)/2)
+	if f<0 then f=0 end
+	if f>1 then f=1 end
+	return a*(1-f) + b*f
+end
+local mix=genes.wix
 
 -- create a delay filter, tlen is size of delay buffer
 -- fout is function that samples the buffer and produces an output
@@ -204,7 +224,7 @@ genes.ramp_note=function(note)
 		return t
 	end
 	ramp.reset=function(t) -- keep phase when time is reset to 0
-		phase=(1+t*freq)%1
+		phase=(t*freq+phase+1)%1
 	end
 	ramp.get=function(t)
 		t=t*freq+phase
@@ -327,13 +347,25 @@ genes.env_adsr=function(env)
 	local attack=gene_attack( env.get("ATTACK") )
 	local decay=gene_decay( env.get("DECAY") )
 	local release=gene_release( env.get("RELEASE") , env.get("SUSTAIN") )
-	adsr.get=function(t) return attack(t) * decay(t) * release(t) end
+	local base=0
+	local start=0
+	adsr.get=function(t) -- base and start are 0
+		return attack(t) * decay(t) * release(t)
+	end
 	adsr.off=function(t)
-		env.const("SUSTAIN",t or env.time)
-		env.LENGTH=env.get("SUSTAIN")+env.get("RELEASE")
+		env.const("SUSTAIN",(t or env.time)-start)
+		adsr.LENGTH=start+env.get("SUSTAIN")+env.get("RELEASE")
 		release=gene_release( env.get("RELEASE") , env.get("SUSTAIN") )
 	end
-	adsr.reset=function(t)
+	adsr.restart=function(t,b) -- sustain must be math.huge
+		base=b or adsr.get(t)
+		start=t
+		adsr.get=function(t)
+			local ts=t-start
+			local a=attack(ts) -- merge base and attack
+			return ((base*(1-a))+a) * decay(ts) * release(ts)
+		end
+		adsr.LENGTH=start+env.get("SUSTAIN")+env.get("RELEASE")
 	end
 	return adsr
 end
