@@ -400,7 +400,7 @@ sounds.start = function()
 			al.Source(s, al.LOOPING, al.FALSE)
 
 			str.buffers={} -- multiple buffer sound renderer
-			for i=1,3 do str.buffers[i]=al.GenBuffer() end -- multi buffers
+			for i=1,4 do str.buffers[i]=al.GenBuffer() end -- multi buffers
 			str.full={} -- these buffers are full and queued
 			str.empty={} -- these buffers are empty and waiting to be queued
 			for i,v in ipairs(str.buffers) do str.empty[#str.empty+1]=v end

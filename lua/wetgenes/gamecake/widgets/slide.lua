@@ -116,7 +116,7 @@ function wslide.setup(widget,def)
 --	widget.style=widget.style or "indent"
 
 -- auto add the draging button as a child
-	widget.knob=widget:add({style="button",class="drag",color=widget.color,solid=true,
+	widget.knob=widget:add({style="button",class="drag",color=widget.color or 0,solid=true,
 		data=widget.data,skin=widget.skin})
 
 -- set size and position of child
