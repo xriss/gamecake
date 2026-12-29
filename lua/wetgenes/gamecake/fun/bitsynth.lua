@@ -15,6 +15,7 @@ M.old=require("wetgenes.gamecake.fun.bitsynth_old") -- the "bad" old ways
 bitsynth.sample_rate=48000
 bitsynth.sample_time=1/bitsynth.sample_rate
 
+
 bitsynth.packet_size=1024*1 -- number of sample to generate at once (48000/1024 is 21.3333ms)
 
 -- unsure of default?

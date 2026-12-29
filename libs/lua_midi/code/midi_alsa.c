@@ -632,7 +632,7 @@ int lua_midi_alsa_peek (lua_State *l)
 {
 part_ptr m = lua_midi_alsa_check_ptr(l,1);
 
-	if( snd_seq_event_input_pending(m, 0) > 0)
+	if( snd_seq_event_input_pending(m, 1) > 0)
 	{
 		return lua_midi_alsa_pull(l);
 	}
