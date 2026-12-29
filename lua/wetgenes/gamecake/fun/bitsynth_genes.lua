@@ -10,6 +10,76 @@ local genes=M
 
 local bitsynth=require("wetgenes.gamecake.fun.bitsynth")
 
+
+-- recursive filters expect a stream of sequential input
+-- create a new one for a blank history or pass in a new note to recalc
+genes.refilter_lowpass=function(_n)
+	local n,a0,a1,b1
+	local recalc=function(_n)
+		n=_n
+		local f=bitsynth.note_to_freq(n)
+		if(f>(bitsynth.sample_rate/2)) then f=bitsynth.sample_rate/2 end
+
+		local w=2*f * math.tan( math.pi*f / bitsynth.sample_rate )
+		local t=w/f
+		local d=2+t
+		a0=( t   ) / d
+		a1=( t   ) / d
+		b1=( t-2 ) / d
+
+	end
+	recalc(_n or 0)
+
+	local v1=0 -- input value history
+	local r1=0 -- output result history
+	return function(v,_n)
+		if n~=_n then recalc(_n) end -- change magic numbers
+		local r = a0*v + a1*v1 - b1*r1
+		r1,v1=r,v -- history
+		return r
+	end
+end
+local refilter_lowpass=genes.refilter_lowpass
+
+genes.refilter_highpass=function(_n)
+	local n,a0,a1,b1
+	local recalc=function(_n)
+		n=_n
+		local f=bitsynth.note_to_freq(n)
+		if(f>(bitsynth.sample_rate/2)) then f=bitsynth.sample_rate/2 end
+
+		local w=2*f * math.tan( math.pi*f / bitsynth.sample_rate )
+		local t=w/f
+		local d=2+t
+		a0=(  2  ) / d
+		a1=( -2  ) / d
+		b1=( t-2 ) / d
+
+	end
+	recalc(_n or 0)
+
+	local v1=0 -- input value history
+	local r1=0 -- output result history
+	return function(v,_n)
+		if n~=_n then recalc(_n) end -- change magic numbers
+		local r = a0*v + a1*v1 - b1*r1
+		r1,v1=r,v -- history
+		return r
+	end
+end
+local refilter_highpass=genes.refilter_highpass
+
+genes.refilter_highlowpass=function(_nh,_nl)
+	local fh=refilter_highpass(_nh)
+	local fl=refilter_lowpass(_nl)
+	return function(v,_nh,_nl)
+		local r=fh(v,_nh)
+		r=fl(r,_nl)
+		return r
+	end
+end
+local refilter_highlowpass=genes.refilter_highlowpass
+
 -- smooth clip a float of any value to between -1 and +1
 -- waves will be deformed progressively and never reach +1-1
 -- uses n=n^2/(n^2+0.25) to squish
